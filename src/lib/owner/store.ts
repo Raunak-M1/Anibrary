@@ -5,9 +5,10 @@ import type { OwnerStore } from "./service.ts";
 /** Supabase (service role) implementation of OwnerStore. Used for DATA only — never for Owner authentication. */
 export function createOwnerStore(): OwnerStore {
   const db = () => createAdminClient();
-  const ok = <T,>(r: { data: T | null; error: { message: string } | null }): T | null => {
+  /** Unwraps one row. Typed loosely on purpose: the untyped client cannot infer column types. */
+  const ok = (r: { data: unknown; error: { message: string } | null }): Record<string, unknown> | null => {
     if (r.error) throw new Error(r.error.message);
-    return r.data;
+    return (r.data as Record<string, unknown> | null) ?? null;
   };
 
   return {

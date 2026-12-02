@@ -6,9 +6,15 @@ import { requireOwnerPage } from "@/lib/owner/runtime";
 import { isConfigured } from "@/lib/owner/service.ts";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-async function count(table: string, filter?: (q: ReturnType<ReturnType<typeof createAdminClient>["from"]>) => unknown) {
+/** The few filter methods the dashboard counts use. Declared locally so the callbacks type-check. */
+interface Filterable {
+  gte(c: string, v: string): unknown;
+  eq(c: string, v: string): unknown;
+  in(c: string, v: string[]): unknown;
+}
+async function count(table: string, filter?: (q: Filterable) => unknown) {
   const base = createAdminClient().from(table).select("*", { count: "exact", head: true });
-  const { count: n, error } = await (filter ? (filter(base as never) as typeof base) : base);
+  const { count: n, error } = await ((filter ? filter(base as unknown as Filterable) : base) as PromiseLike<{ count: number | null; error: unknown }>);
   return error ? null : n ?? 0;
 }
 
@@ -18,10 +24,10 @@ export default async function AdminDashboard() {
   const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
   const [users, newUsers, anime, episodes, sources, openReports, recentLogins] = await Promise.all([
     count("profiles"),
-    count("profiles", (q) => (q as { gte: (c: string, v: string) => unknown }).gte("created_at", weekAgo)),
+    count("profiles", (q) => q.gte("created_at", weekAgo)),
     count("anime"), count("episodes"), count("video_sources"),
-    count("user_reports", (q) => (q as { eq: (c: string, v: string) => unknown }).eq("status", "open")),
-    count("login_events", (q) => (q as { gte: (c: string, v: string) => unknown }).gte("created_at", weekAgo)),
+    count("user_reports", (q) => q.eq("status", "open")),
+    count("login_events", (q) => q.gte("created_at", weekAgo)),
   ]);
 
   const db = createAdminClient();
@@ -30,8 +36,8 @@ export default async function AdminDashboard() {
     db.from("profiles").select("created_at").gte("created_at", since14).limit(5000),
     db.from("watch_progress").select("user_id,updated_at").gte("updated_at", since14).limit(5000),
     db.from("user_watchlists").select("anime(title)").gte("added_at", since14).limit(5000),
-    count("anime_requests", (q) => (q as { eq: (c: string, v: string) => unknown }).eq("status", "pending")),
-    count("support_tickets", (q) => (q as { in: (c: string, v: string[]) => unknown }).in("status", ["open", "pending"])),
+    count("anime_requests", (q) => q.eq("status", "pending")),
+    count("support_tickets", (q) => q.in("status", ["open", "pending"])),
     db.from("admin_audit_logs").select("action,entity,result,created_at").order("created_at", { ascending: false }).limit(8),
     db.from("profiles").select("username,display_name,created_at").order("created_at", { ascending: false }).limit(5),
   ]);

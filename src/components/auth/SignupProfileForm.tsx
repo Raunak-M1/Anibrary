@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
 import { api, msg } from "@/lib/client/api";
 import { USERNAME_RE, profileSchema, type ProfileInput } from "@/lib/validation";
 import { Card, ErrorBox, Field, Spinner, inputCls, primaryBtn } from "./ui";
@@ -12,7 +13,7 @@ type Avail = { state: "idle" } | { state: "checking" } | { state: "invalid"; mes
 
 export function SignupProfileForm({ defaultName }: { defaultName: string }) {
   const router = useRouter();
-  const form = useForm<ProfileInput>({ resolver: zodResolver(profileSchema), defaultValues: { name: defaultName } as Partial<ProfileInput> as ProfileInput, mode: "onBlur" });
+  const form = useForm<z.input<typeof profileSchema>, unknown, ProfileInput>({ resolver: zodResolver(profileSchema), defaultValues: { name: defaultName }, mode: "onBlur" });
   const [avail, setAvail] = useState<Avail>({ state: "idle" });
   const [error, setError] = useState<string | null>(null);
   const username = form.watch("username") ?? "";

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Heart, Trash2 } from "lucide-react";
-import { api, msg } from "@/lib/client/api";
+import { api, msg, type ApiResult } from "@/lib/client/api";
 import { WATCH_STATUSES } from "@/lib/validation";
 
 const LABEL: Record<string, string> = { watching: "Watching", completed: "Completed", planning: "Planning", dropped: "Dropped" };
@@ -13,7 +13,7 @@ export function LibraryItemControls({ animeId, status, isFavourite }: { animeId:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function run(fn: () => ReturnType<typeof api>) {
+  async function run(fn: () => Promise<ApiResult>) {
     setBusy(true); setError(null);
     const r = await fn();
     setBusy(false);
