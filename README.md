@@ -171,3 +171,4 @@ Press **Watch together** under any episode → a room opens; share the invite li
 - **Delete account:** Admin → Users → "Delete account" (you must type the username). Permanent.
 - `/403` is shown to a signed-in member who opens /admin. `/admin/homepage` and `/admin/audit-logs` redirect to Sections and Audit.
 
+
