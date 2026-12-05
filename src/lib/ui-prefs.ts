@@ -2,18 +2,28 @@ import "server-only";
 import { supabaseConfigured } from "./config";
 import { createUserClient, getVerifiedUser } from "./supabase/server";
 
-export interface UiPrefs { theme: "dark" | "light" | "system"; density: "comfortable" | "compact" }
-export const DEFAULT_UI: UiPrefs = { theme: "dark", density: "comfortable" };
+export interface UiPrefs {
+  density: "comfortable" | "compact";
+}
 
-/** Theme and density of the signed-in user. Guests and any failure fall back to the dark, comfortable defaults. */
+export const DEFAULT_UI: UiPrefs = { density: "comfortable" };
+
+/**
+ * ANIBRARY is dark-only. Old saved theme values are ignored, not rejected.
+ * Density is still respected.
+ */
 export async function getUiPrefs(): Promise<UiPrefs> {
   if (!supabaseConfigured()) return DEFAULT_UI;
   try {
     const user = await getVerifiedUser();
     if (!user) return DEFAULT_UI;
-    const { data } = await (await createUserClient()).from("user_preferences").select("theme,density").eq("user_id", user.id).maybeSingle();
-    const theme = data?.theme === "light" || data?.theme === "system" ? data.theme : "dark";
-    return { theme, density: data?.density === "compact" ? "compact" : "comfortable" };
+    const { data } = await (await createUserClient())
+      .from("user_preferences")
+      .select("density")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    return { density: data?.density === "compact" ? "compact" : "comfortable" };
   } catch {
     return DEFAULT_UI;
   }
