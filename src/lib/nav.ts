@@ -1,5 +1,3 @@
-cd ~/Anibrary
-cat > src/lib/nav.ts << 'EOF'
 /**
  * Navigation only lists routes that are implemented. Flip `built` to true as each page ships
  * so the header never links to a 404.
@@ -20,4 +18,3 @@ const NAV_FEATURE: Record<string, string> = { "/community": "community", "/news"
 export function navFor(hidden: readonly string[], features: Record<string, boolean>) {
   return visibleNav.filter((n) => (n.href === "/" || n.href === "/search" || !hidden.includes(n.href)) && (NAV_FEATURE[n.href] === undefined || features[NAV_FEATURE[n.href]!] !== false));
 }
-EOF
