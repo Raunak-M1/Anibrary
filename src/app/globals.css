@@ -1,5 +1,3 @@
-<<<<<<< HEAD
-=======
 @import "tailwindcss";
 
 @theme {
@@ -13,91 +11,40 @@
   --color-lime-400: #b6ff3b;
   --color-lime-300: #c9ff6e;
   --color-on-accent: #0a0f02;
-
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-
   --radius-xl: 0.9rem;
   --radius-2xl: 1.1rem;
 }
 
-/* The site is dark only. */
-:root {
-  color-scheme: dark;
-  --app-bg: var(--color-ink-950);
-  --app-fg: var(--color-fg);
-}
+:root { color-scheme: dark; }
 
-html {
-  background-color: var(--app-bg);
-  color: var(--app-fg);
-  -webkit-text-size-adjust: 100%;
-}
+html { background-color: var(--color-ink-950); color: var(--color-fg); -webkit-text-size-adjust: 100%; }
 
 body {
-  background-color: var(--app-bg);
-  color: var(--app-fg);
+  background-color: var(--color-ink-950);
+  color: var(--color-fg);
   font-family: var(--font-sans);
   min-height: 100dvh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Density: compact tightens text and spacing a little. */
-:root[data-density="compact"] body {
-  font-size: 0.9375rem;
-  line-height: 1.45;
-}
+:root[data-density="compact"] body { font-size: 0.9375rem; line-height: 1.45; }
+:root[data-density="comfortable"] body { font-size: 1rem; line-height: 1.6; }
 
-:root[data-density="comfortable"] body {
-  font-size: 1rem;
-  line-height: 1.6;
-}
+h1, h2, h3, h4 { text-wrap: balance; font-weight: 800; letter-spacing: -0.01em; }
+p { text-wrap: pretty; }
+a { color: inherit; text-decoration: none; }
 
-h1, h2, h3, h4 {
-  text-wrap: balance;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-}
+:focus-visible { outline: 2px solid var(--color-lime-400); outline-offset: 2px; }
+::selection { background: var(--color-lime-400); color: var(--color-on-accent); }
+::placeholder { color: var(--color-muted); }
 
-p {
-  text-wrap: pretty;
-}
+input, textarea, select, button { font: inherit; color: inherit; }
+img, video { max-width: 100%; height: auto; }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
+:root[data-card="compact"] [data-card-details] { display: none; }
 
-:focus-visible {
-  outline: 2px solid var(--color-lime-400);
-  outline-offset: 2px;
-}
-
-::selection {
-  background: var(--color-lime-400);
-  color: var(--color-on-accent);
-}
-
-::placeholder {
-  color: var(--color-muted);
-}
-
-input, textarea, select, button {
-  font: inherit;
-  color: inherit;
-}
-
-img, video {
-  max-width: 100%;
-  height: auto;
-}
-
-/* Compact anime cards hide the details line under the poster. */
-:root[data-card="compact"] [data-card-details] {
-  display: none;
-}
-
-/* Motion stays short and is switched off when the device asks for it. */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -107,35 +54,10 @@ img, video {
   }
 }
 
-/* Skeleton placeholder used instead of spinners. */
-@keyframes anibrary-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
-}
+@keyframes anibrary-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.skeleton { background-color: var(--color-ink-850); border-radius: var(--radius-xl); animation: anibrary-pulse 1.6s ease-in-out infinite; }
 
-.skeleton {
-  background-color: var(--color-ink-850);
-  border-radius: var(--radius-xl);
-  animation: anibrary-pulse 1.6s ease-in-out infinite;
-}
-
-/* Thin dark scrollbars so the page never flashes white. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-line) transparent;
-}
-
-*::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
-}
-
-*::-webkit-scrollbar-thumb {
-  background: var(--color-line);
-  border-radius: 999px;
-}
-
-*::-webkit-scrollbar-track {
-  background: transparent;
-}
->>>>>>> b61b7a0 (Restore dark-only globals.css)
+* { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 999px; }
+*::-webkit-scrollbar-track { background: transparent; }
