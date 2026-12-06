@@ -63,10 +63,10 @@ Nothing below exists. The UI does not link to it or shows an explicit “not ava
 - Per-device session list (Supabase does not expose one; “Sign out of all devices” is provided instead) and email change.
 - Points that accrue on their own: the leaderboard is computed live from completed episodes and posts instead.
 - Bulk import; subtitle file upload (subtitles are https URLs you host; posters, backdrops, logo and share image *can* be uploaded).
-- Dash playback, DRM. Watch together cannot sync `embed` sources.
+- Dash playback, DRM.
 - Page-view analytics (the dashboard charts use existing tables only).
 - A Content-Security-Policy header (see [`docs/SECURITY.md`](docs/SECURITY.md)), a real HTTP 403 status on `/403`, and CI configuration beyond the reminders workflow.
-- **Never looked at in a browser:** light theme, compact density/cards, header avatar menu, canvas image resize, threaded comments, admin pickers and uploader, Watch together.
+- **Never looked at in a browser:** light theme, compact density/cards, header avatar menu, canvas image resize, threaded comments, admin pickers and uploader.
 
 ## Documentation
 - [`docs/LAUNCH_GUIDE.md`](docs/LAUNCH_GUIDE.md) — start here: every step that needs your computer or accounts, with commands and expected results (`npm run check:env`, `npm run scan:bundle`).
@@ -75,7 +75,7 @@ Nothing below exists. The UI does not link to it or shows an explicit “not ava
 - [`docs/METADATA_API.md`](docs/METADATA_API.md) — AniList notes (not integrated), rate limits, field mapping.
 
 ## Caching
-Public, viewer-independent reads are cached with `unstable_cache` (`src/lib/cache.ts`): site settings for 60 s and the filter-panel choices (genres, tags, languages) for 5 min, using the cookie-free anon client. Saving a setting or editing catalog data in the admin panel clears them immediately (`revalidateTag(tag, "max")`); a failed database read is never cached. Pages that depend on who is signed in (header, library, watch, community, rooms) stay dynamic on purpose. This code was written against the Next.js 16 API from memory and has **not been built**; if `next build` rejects `unstable_cache` or the two-argument `revalidateTag`, adjust `src/lib/cache.ts` only: it is the single place that touches them.
+Public, viewer-independent reads are cached with `unstable_cache` (`src/lib/cache.ts`): site settings for 60 s and the filter-panel choices (genres, tags, languages) for 5 min, using the cookie-free anon client. Saving a setting or editing catalog data in the admin panel clears them immediately (`revalidateTag(tag, "max")`); a failed database read is never cached. Pages that depend on who is signed in (header, library, watch, community) stay dynamic on purpose. This code was written against the Next.js 16 API from memory and has **not been built**; if `next build` rejects `unstable_cache` or the two-argument `revalidateTag`, adjust `src/lib/cache.ts` only: it is the single place that touches them.
 
 ## Lint
 `npm run lint` runs ESLint 9 with `eslint.config.mjs` (Next.js core-web-vitals + TypeScript rules). The config and a syntax check of it exist; ESLint itself has never run here, so expect some first-run warnings to fix.
@@ -88,7 +88,6 @@ Public, viewer-independent reads are cached with `unstable_cache` (`src/lib/cach
 | `supabase/tests/10_rls_tests.sql` — RLS / constraint / privilege checks incl. Owner tables unreachable, audit log immutable | 52/52 pass |
 | `supabase/tests/20_player_queries.sql` — player's exact column lists, upserts, report pattern under real grants | 14/14 pass |
 | `supabase/tests/70_notifications_community.sql` — new-episode notifications, announcements, tags, trending, image columns/queue | 27/27 pass |
-| `supabase/tests/80_watch_rooms.sql` — rooms, invite join, roster, chat, host-only control, limits, closing | 45/45 pass |
 | `supabase/tests/90_site_settings_guests.sql` — public settings reach guests, nobody but the server writes them | 9/9 pass (bucket check skipped: no Storage in the test DB) |
 | `supabase/tests/30_content_rls.sql` — community/support/requests/reports/notifications rules, suspended + banned users, leaderboard visibility and scoring | 32/32 pass |
 | `supabase/tests/40_search_alt.sql` — alternate titles are searchable and stay in sync | 1/1 pass |
@@ -157,18 +156,16 @@ Set every variable from `.env.example` as a project secret (server-only ones **w
 - **Post pictures:** members upload one picture (shrunk in the browser to under 1 MB WebP) to the private `post-images-pending` bucket; the Owner approves it under Admin → Community, which copies it to the public `post-images` bucket. Members cannot write `image_url` themselves. Not run against live Storage.
 - Community: search, newest/trending, `#tags`, threaded replies (3 levels), delete your own post/comment. News: category chips and search.
 
-## Watch2gether (Part 5)
-Press **Watch together** under any episode → a room opens; share the invite link (`/rooms/join/<code>`, 43 random characters, checked inside the database). Up to 20 people, 3 open rooms per host. The **host** controls play, pause, seek and episode (same anime); everyone else's player follows automatically (re-syncs only when more than 2 s off) and keeps its own server and language. Chat is plain text, 500 characters, flood-limited. The host can remove people, make a new invite link, or close the room (closed rooms cannot reopen). Sync works by members polling the room every 2 s, so no Supabase Realtime setup is needed. Limits: an `embed` source cannot be synced (the page says so); browsers may block auto-play for followers, who then see a "Tap to join playback" button. Never tried with two real browsers.
+## Watch2gether (removed)
+The watch-together feature was removed on request; see BUILD_PLAN.md.
 
 ## Owner panel extras (Part 6)
 - **Dashboard:** members, new sign-ups, active viewers (7 days), open reports/tickets, pending requests, 14-day charts, newest members, latest Owner actions. There is no page-view analytics; the "watching" chart counts saved progress rows.
 - **Pickers:** wherever a form used to ask for an ID, choose Anime → Season → Episode (→ Source) from menus.
 - **Artwork:** Admin → Anime → "Artwork upload, genres, tags & related". Files go to the public `site-art` bucket (3 MB; type read from the bytes). Genres, tags and related titles are saved as exactly the lists you send.
 - **Mappings:** `/admin/mappings` shows episode × server with the stored sources (it does not test playback).
-- **Appearance & features:** logo, footer text, hidden header links, card style, and on/off switches for Community, Requests, Watch together, News, Guides, Leaderboard. A switched-off feature disappears from the menus and answers 404.
+- **Appearance & features:** logo, footer text, hidden header links, card style, and on/off switches for Community, Requests, News, Guides, Leaderboard. A switched-off feature disappears from the menus and answers 404.
 - **Player options** (speed/quality/PiP buttons, defaults) are public settings, so guests get them too (SQL-tested).
 - **SEO:** social-share image setting, canonical URLs, and schema.org JSON-LD (Movie / TVSeries) on anime pages.
 - **Delete account:** Admin → Users → "Delete account" (you must type the username). Permanent.
 - `/403` is shown to a signed-in member who opens /admin. `/admin/homepage` and `/admin/audit-logs` redirect to Sections and Audit.
-
-
