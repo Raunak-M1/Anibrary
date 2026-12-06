@@ -169,3 +169,4 @@ The watch-together feature was removed on request; see BUILD_PLAN.md.
 - **SEO:** social-share image setting, canonical URLs, and schema.org JSON-LD (Movie / TVSeries) on anime pages.
 - **Delete account:** Admin → Users → "Delete account" (you must type the username). Permanent.
 - `/403` is shown to a signed-in member who opens /admin. `/admin/homepage` and `/admin/audit-logs` redirect to Sections and Audit.
+
