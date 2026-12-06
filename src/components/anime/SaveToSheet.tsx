@@ -9,10 +9,19 @@ import { PLAYLIST_LIMIT_MESSAGE } from "@/lib/validation";
 export interface SheetPlaylist { id: string; name: string; isPublic: boolean; kind: string; hasAnime: boolean }
 
 /**
- * The "+" button on a card, anime page or player page.
+ * The "+" control on a card, anime page or player page.
  * With no custom playlist the anime goes straight into Watch later, with an Undo.
+ * Guests are sent to Login; the server decides, so the button never guesses.
  */
-export function SaveToSheet({ animeId, signedIn, next }: { animeId: string; signedIn: boolean; next: string }) {
+export function SaveToSheet({
+  animeId,
+  next,
+  variant = "icon",
+}: {
+  animeId: string;
+  next: string;
+  variant?: "icon" | "button";
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [lists, setLists] = useState<SheetPlaylist[] | null>(null);
@@ -29,29 +38,36 @@ export function SaveToSheet({ animeId, signedIn, next }: { animeId: string; sign
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { setOpen(false); triggerRef.current?.focus(); } };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { setOpen(false); triggerRef.current?.focus(); }
+    };
     document.addEventListener("keydown", onKey);
     panelRef.current?.querySelector<HTMLElement>("button, input")?.focus();
     return () => { document.body.style.overflow = prev; document.removeEventListener("keydown", onKey); };
   }, [open]);
 
-  async function load() {
-    setError(null);
+  function toLogin() {
+    router.push(`/login?next=${encodeURIComponent(next)}`);
+  }
+
+  async function load(): Promise<SheetPlaylist[] | null> {
     const r = await api<{ playlists: SheetPlaylist[] }>(`/api/playlists/for-anime?animeId=${animeId}`, "GET");
-    if (r.ok) setLists(r.data.playlists);
-    else { setLists([]); setError(msg(r)); }
-    return r.ok ? r.data.playlists : [];
+    if (r.ok) { setLists(r.data.playlists); return r.data.playlists; }
+    if (r.status === 401) { toLogin(); return null; }
+    setLists([]); setError(msg(r));
+    return null;
   }
 
   async function start() {
-    if (!signedIn) { router.push(`/login?next=${encodeURIComponent(next)}`); return; }
-    setBusy(true);
+    setBusy(true); setError(null);
     const all = await load();
     setBusy(false);
+    if (!all) return;
     const custom = all.filter((p) => p.kind === "custom");
     if (custom.length === 0) {
       const r = await api("/api/playlists/items", "POST", { animeId, watchLater: true, action: "add" });
       if (r.ok) { setToast("Saved to Watch later"); router.refresh(); }
+      else if (r.status === 401) toLogin();
       else setError(msg(r));
       return;
     }
@@ -62,7 +78,7 @@ export function SaveToSheet({ animeId, signedIn, next }: { animeId: string; sign
     setBusy(true); setError(null);
     const r = await api("/api/playlists/items", "POST", { animeId, playlistId: p.id, action: p.hasAnime ? "remove" : "add" });
     setBusy(false);
-    if (!r.ok) return setError(msg(r));
+    if (!r.ok) { setError(msg(r)); return; }
     setLists((cur) => (cur ?? []).map((x) => (x.id === p.id ? { ...x, hasAnime: !x.hasAnime } : x)));
     router.refresh();
   }
@@ -83,23 +99,38 @@ export function SaveToSheet({ animeId, signedIn, next }: { animeId: string; sign
     router.refresh();
   }
 
+  const sorted = [...(lists ?? [])].sort((a, b) =>
+    a.kind === "watch_later" ? -1 : b.kind === "watch_later" ? 1 : a.name.localeCompare(b.name));
+
   return (
     <>
-      <button
-        ref={triggerRef}
-        type="button"
-        onClick={start}
-        disabled={busy}
-        aria-label="Save to a playlist"
-        className="grid h-9 w-9 place-items-center rounded-full border border-line bg-ink-900/80 text-fg hover:border-lime-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 disabled:opacity-50"
-      >
-        <Plus size={18} aria-hidden />
-      </button>
+      {variant === "button" ? (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={start}
+          disabled={busy}
+          className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-line bg-ink-850/70 px-5 font-semibold hover:border-lime-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 disabled:opacity-50"
+        >
+          <Plus size={18} aria-hidden /> Save to…
+        </button>
+      ) : (
+        <button
+          ref={triggerRef}
+          type="button"
+          onClick={start}
+          disabled={busy}
+          aria-label="Save to a playlist"
+          className="grid h-9 w-9 place-items-center rounded-full border border-line bg-ink-950/80 text-fg backdrop-blur hover:border-lime-400/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 disabled:opacity-50"
+        >
+          <Plus size={18} aria-hidden />
+        </button>
+      )}
 
       {toast && (
         <div role="status" className="fixed inset-x-3 bottom-24 z-50 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-xl border border-line bg-ink-850 px-4 py-3 text-sm shadow-xl md:bottom-6">
           <span>{toast}</span>
-          <span className="flex gap-2">
+          <span className="flex gap-3">
             <button type="button" onClick={undo} className="font-semibold text-lime-400">Undo</button>
             <button type="button" onClick={() => { setToast(null); setOpen(true); }} className="text-muted hover:text-fg">Change</button>
           </span>
@@ -129,7 +160,7 @@ export function SaveToSheet({ animeId, signedIn, next }: { animeId: string; sign
               <div className="grid gap-2" aria-busy="true">{[0, 1, 2].map((i) => <div key={i} className="skeleton h-12 w-full" />)}</div>
             ) : (
               <ul className="max-h-[50dvh] overflow-y-auto overscroll-contain">
-                {[...lists].sort((a, b) => (a.kind === "watch_later" ? -1 : b.kind === "watch_later" ? 1 : 0)).map((p) => (
+                {sorted.map((p) => (
                   <li key={p.id}>
                     <button
                       type="button"
@@ -142,7 +173,9 @@ export function SaveToSheet({ animeId, signedIn, next }: { animeId: string; sign
                         <span className="block truncate font-medium">{p.name}</span>
                         <span className="block text-xs text-muted">{p.kind === "watch_later" ? "Private" : p.isPublic ? "Public" : "Private"}</span>
                       </span>
-                      {p.hasAnime ? <BookmarkCheck size={20} className="shrink-0 text-lime-400" aria-hidden /> : <Bookmark size={20} className="shrink-0 text-muted" aria-hidden />}
+                      {p.hasAnime
+                        ? <BookmarkCheck size={20} className="shrink-0 text-lime-400" aria-hidden />
+                        : <Bookmark size={20} className="shrink-0 text-muted" aria-hidden />}
                     </button>
                   </li>
                 ))}
@@ -154,18 +187,21 @@ export function SaveToSheet({ animeId, signedIn, next }: { animeId: string; sign
             {creating ? (
               <div className="mt-3 grid gap-2 border-t border-line pt-3">
                 <label className="text-sm font-medium" htmlFor="np-name">Playlist name</label>
-                <input id="np-name" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60} className="min-h-11 rounded-xl border border-line bg-ink-850 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400" />
+                <input id="np-name" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={60}
+                  className="min-h-11 rounded-xl border border-line bg-ink-850 px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400" />
                 <label className="flex items-center gap-2 text-sm text-muted">
                   <input type="checkbox" checked={newPublic} onChange={(e) => setNewPublic(e.target.checked)} className="h-4 w-4 accent-lime-400" />
                   Public (anyone can open it)
                 </label>
                 <div className="flex gap-2">
-                  <button type="button" onClick={create} disabled={busy || newName.trim().length === 0} className="min-h-11 flex-1 rounded-xl bg-lime-400 text-sm font-bold text-[#0a0f02] disabled:opacity-50">Create</button>
+                  <button type="button" onClick={create} disabled={busy || newName.trim().length === 0}
+                    className="min-h-11 flex-1 rounded-xl bg-lime-400 text-sm font-bold text-[#0a0f02] disabled:opacity-50">Create</button>
                   <button type="button" onClick={() => setCreating(false)} className="min-h-11 rounded-xl border border-line px-4 text-sm text-muted">Cancel</button>
                 </div>
               </div>
             ) : (
-              <button type="button" onClick={() => setCreating(true)} className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm font-medium hover:bg-ink-850">
+              <button type="button" onClick={() => setCreating(true)}
+                className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-line text-sm font-medium hover:bg-ink-850">
                 <Plus size={16} aria-hidden /> New playlist
               </button>
             )}

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { json } from "@/lib/http";
 import { withUser } from "@/lib/player/api";
 import { progressUpdate } from "@/lib/player/selection.ts";
+import { syncAnimeStatus } from "@/lib/player/status";
 
 export const runtime = "nodejs";
 
@@ -18,6 +19,8 @@ export async function POST(req: Request) {
     if (u.completed) row.completed = true;
     const { error } = await sb.from("watch_progress").upsert(row, { onConflict: "user_id,episode_id" });
     if (error) return json({ error: "save_failed" }, 500);
+    // The anime-level status is automatic, so it is refreshed whenever an episode is completed.
+    if (u.completed) await syncAnimeStatus(sb, userId, body.episodeId);
     return json({ ok: true, saved: true });
   });
 }
