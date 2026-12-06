@@ -26,7 +26,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const style = s.branding.accent.toLowerCase() !== DEFAULT_ACCENT ? ({ "--color-lime-400": s.branding.accent } as CSSProperties) : undefined;
   return (
     <html lang="en" style={style} data-density={ui.density} data-card={s.appearance.cardStyle}>
-      <body className="flex min-h-dvh flex-col">
+      <body className="flex min-h-dvh flex-col pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:pb-0">
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-lime-400 focus:px-3 focus:py-2 focus:text-on-accent">
           Skip to content
         </a>
