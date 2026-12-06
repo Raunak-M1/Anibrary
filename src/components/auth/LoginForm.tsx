@@ -28,9 +28,12 @@ export function LoginForm({ google = false, apple = false }: { google?: boolean;
   const [mode, setMode] = useState<"password" | "otp">("password");
   const [step, setStep] = useState<"credentials" | "mfa">("credentials");
   const [showPw, setShowPw] = useState(false);
-  const [error, setError] = useState<string | null>(
-    params.get("error") === "link" ? "That sign-in link is invalid or expired." : null,
-  );
+  const [error, setError] = useState<string | null>(() => {
+    const e = params.get("error");
+    if (e === "link") return "That sign-in link is invalid or expired.";
+    if (e === "provider") return "That sign-in method isn\u2019t available right now. Use your password or an email code.";
+    return null;
+  });
   const creds = useForm<CredsT>({ resolver: zodResolver(Creds) });
   const mfa = useForm<MfaT>({ resolver: zodResolver(Mfa) });
 

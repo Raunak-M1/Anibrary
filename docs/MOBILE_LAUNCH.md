@@ -105,3 +105,57 @@ Vercel rebuilds by itself after the push.
 - Vercel build failed: Deployments → open it → copy the whole log and send it.
 - A page shows an error: Deployments → **Logs**, copy the red lines.
 - Never send keys, hashes or the authenticator secret.
+
+## 10. Public sign-up needs your own sending domain
+
+Supabase's built-in mailer is for testing only, and Resend without a verified domain
+delivers **only to the Resend account's own address** from `onboarding@resend.dev`.
+So before real people can sign up:
+
+1. Buy or pick a domain you own.
+2. Resend → **Domains → Add domain**. Add the DNS records it shows (SPF and DKIM; DMARC recommended) at your domain registrar. Wait until Resend marks the domain **Verified**.
+3. Resend → **API Keys** → create a key with *sending* permission only. Copy it once.
+4. Supabase → **Authentication → Emails → SMTP settings** → enable Custom SMTP:
+   - Host `smtp.resend.com`
+   - Port `465`
+   - Username `resend`
+   - Password: the Resend API key from step 3
+   - Sender: an address on your verified domain, e.g. `no-reply@mail.your-domain.example`
+5. Supabase → **Authentication → Emails → Templates**. Custom SMTP must be on first, otherwise the templates are locked.
+   In both **Confirm signup** and **Magic Link**, make sure the body contains `{{ .Token }}`.
+   Without it the mail has only a link and the six code boxes stay empty.
+6. Supabase → **Authentication → Emails** → read the "Email OTP expiration" value and put the same number of seconds in the Vercel variable `SUPABASE_OTP_EXPIRY_SECONDS`, so the page tells users the truth.
+7. Vercel → Settings → Environment Variables: `RESEND_API_KEY`, `EMAIL_FROM` (an address on the verified domain), `OWNER_NOTIFICATION_EMAIL`. Redeploy.
+
+Never type an API key into a chat, an issue or a commit. It goes only into Supabase or Vercel.
+
+## 11. Switching on Google and Apple sign-in
+
+The two buttons are **off** by default and stay invisible until you switch them on.
+The app never stores the provider keys: they live only in the Supabase dashboard.
+
+**Google (free)**
+1. console.cloud.google.com → create a project.
+2. **APIs & Services → OAuth consent screen** → External → fill in app name and your support email → save.
+3. **APIs & Services → Credentials → Create credentials → OAuth client ID** → type **Web application**.
+4. Under *Authorised redirect URIs* paste: `https://<your-supabase-project>.supabase.co/auth/v1/callback`
+5. Copy the **Client ID** and **Client secret**.
+6. Supabase → **Authentication → Providers → Google** → enable, paste both values, save.
+7. ANIBRARY admin panel → **Settings → Social sign-in** → switch **Continue with Google** on.
+
+**Apple (needs a paid Apple Developer account, about $99 a year)**
+1. developer.apple.com → **Certificates, Identifiers & Profiles → Identifiers** → create an **App ID**, then a **Services ID**.
+2. Edit the Services ID → enable *Sign in with Apple* → Configure:
+   - Domain: your site domain
+   - Return URL: `https://<your-supabase-project>.supabase.co/auth/v1/callback`
+3. **Keys** → create a key with *Sign in with Apple* enabled → download the `.p8` file (one download only) and note the Key ID and your Team ID.
+4. Supabase → **Authentication → Providers → Apple** → enable and fill in the Services ID, Team ID, Key ID and the key contents.
+5. ANIBRARY admin panel → **Settings → Social sign-in** → switch **Continue with Apple** on.
+
+**If a switch is on but the provider is not set up in Supabase**, the button does not fake success:
+it sends the person back to `/login?error=provider` with a plain message. Switch it off until the setup is done.
+
+**What a social sign-in does:** the provider returns, the email step and the password step are skipped,
+and the person lands on the **Profile** step, where a username and date of birth are required before the
+account works. Until that is finished, every page sends them back to that step. They can add a password
+later under Settings. The Owner can never sign in through these providers.
