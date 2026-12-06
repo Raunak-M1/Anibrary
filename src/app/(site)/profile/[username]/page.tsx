@@ -1,78 +1,143 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import Image from "next/image";
 import { Avatar } from "@/components/account/Avatar";
+import { BannerUpload } from "@/components/social/BannerUpload";
+import { FollowButton } from "@/components/social/FollowButton";
+import { LinksPill, type ProfileLink } from "@/components/social/LinksPill";
+import { ShareButton } from "@/components/social/ShareButton";
 import { getMe } from "@/lib/auth/session";
 import { supabaseConfigured } from "@/lib/config";
+import { formatApr, shortCount, type Platform } from "@/lib/social";
 import { createUserClient } from "@/lib/supabase/server";
 import { USERNAME_RE } from "@/lib/validation";
 
-type Props = { params: Promise<{ username: string }> };
-export const metadata: Metadata = { title: "Profile" };
+type Props = { params: Promise<{ username: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> };
+export const dynamic = "force-dynamic";
 
-export default async function ProfilePage({ params }: Props) {
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { username } = await params;
+  return { title: USERNAME_RE.test(username) ? `@${username}` : "Profile" };
+}
+
+export default async function ProfilePage({ params, searchParams }: Props) {
   const { username } = await params;
   if (!USERNAME_RE.test(username) || !supabaseConfigured()) notFound();
+
   const sb = await createUserClient();
-
   // RLS decides visibility: a private profile simply isn't returned, so it looks identical to "doesn't exist".
-  const { data: p } = await sb.from("profiles").select("id,username,display_name,bio,avatar_url,points,created_at").eq("username", username).maybeSingle();
+  const { data: p } = await sb.from("profiles")
+    .select("id,username,display_name,bio,avatar_url,banner_url,points,created_at")
+    .eq("username", username).maybeSingle();
   if (!p) notFound();
-  const me = await getMe();
-  const isMe = me?.user.id === p.id;
 
-  const [{ data: list }, { data: posts }, { data: recent }] = await Promise.all([
-    // Returns rows only if the owner allows this viewer to see their watchlist (RLS).
-    sb.from("user_watchlists").select("anime_id,status,is_favourite,anime(slug,title)").eq("user_id", p.id).order("updated_at", { ascending: false }).limit(60),
-    sb.from("community_posts").select("id,title,created_at").eq("author_id", p.id).order("created_at", { ascending: false }).limit(5),
-    // Returns rows only when the owner lets this viewer see their activity (checked inside the database function).
-    sb.rpc("profile_recent_activity", { target: p.id, max_rows: 8 }),
+  const me = await getMe().catch(() => null);
+  const isMe = me?.user.id === p.id;
+  const tab = (Array.isArray((await searchParams).tab) ? "" : (await searchParams).tab) === "playlist" ? "playlist" : "posts";
+
+  const [{ data: counts }, { data: apr }, { data: links }, { data: posts }, { data: playlists }, { data: mine }] = await Promise.all([
+    sb.from("profile_follow_counts").select("followers,following").eq("user_id", p.id).maybeSingle(),
+    sb.from("profile_apr").select("apr,rating_count").eq("user_id", p.id).maybeSingle(),
+    sb.from("profile_links").select("platform,url").eq("user_id", p.id).order("position").limit(10),
+    sb.from("community_posts").select("id,title,created_at").eq("author_id", p.id).order("created_at", { ascending: false }).limit(20),
+    sb.from("playlists").select("id,name,playlist_items(count)").eq("user_id", p.id).eq("is_public", true).order("created_at", { ascending: false }).limit(30),
+    me ? sb.from("follows").select("follower_id").eq("follower_id", me.user.id).eq("following_id", p.id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const activity = (recent ?? []) as { anime_slug: string; anime_title: string; poster_url: string | null; episode_number: number | string; watched_at: string }[];
-  const entries = (list ?? []) as unknown as { anime_id: string; status: string; is_favourite: boolean; anime: { slug: string; title: string } | null }[];
+
+  const followers = Number(counts?.followers ?? 0);
+  const following = Number(counts?.following ?? 0);
+  const aprValue = formatApr(apr?.apr == null ? null : Number(apr.apr), Number(apr?.rating_count ?? 0));
+  const myLinks = ((links ?? []) as { platform: string; url: string }[]).map((l) => ({ platform: l.platform as Platform, url: l.url }));
+  const postList = (posts ?? []) as { id: string; title: string; created_at: string }[];
+  const playlistList = (playlists ?? []) as unknown as { id: string; name: string; playlist_items: { count: number }[] }[];
+  const banner = p.banner_url as string | null;
+  const path = `/profile/${p.username as string}`;
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <div className="flex items-center gap-4">
-        <Avatar url={p.avatar_url as string | null} name={String(p.display_name)} size={64} />
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-extrabold">{p.display_name}</h1>
-          <p className="text-sm text-muted">@{p.username} · joined {new Date(p.created_at as string).toLocaleDateString(undefined, { year: "numeric", month: "short" })} · {p.points} pts</p>
-        </div>
-        {isMe && <Link href="/settings/account" className="ml-auto rounded-lg border border-line px-3 py-2 text-sm hover:border-lime-400/60">Edit</Link>}
+    <div className="mx-auto max-w-3xl px-4 pb-10 sm:px-6">
+      <div className="relative -mx-4 h-32 overflow-hidden sm:-mx-6 sm:h-44 sm:rounded-b-2xl">
+        {banner ? <Image src={banner} alt="" fill sizes="(max-width: 768px) 100vw, 768px" className="object-cover" priority />
+          : <div aria-hidden className="h-full w-full bg-gradient-to-br from-lime-400/25 via-ink-850 to-ink-950" />}
       </div>
-      {p.bio && <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-fg/90">{p.bio}</p>}
 
-      <section className="mt-8" aria-labelledby="ra"><h2 id="ra" className="mb-2 font-bold">Recently watched</h2>
-        {activity.length === 0 ? <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">{isMe ? "Nothing watched yet. Your activity is " + "visible only to the people you allow in Settings → Privacy." : "Nothing to show — no activity yet, or it is private."}</p> : (
-          <ul className="rail">{activity.map((a) => (
-            <li key={`${a.anime_slug}-${a.episode_number}`} className="w-28 shrink-0">
-              <Link href={`/anime/${a.anime_slug}`} className="block">
-                <span className="relative block aspect-[2/3] overflow-hidden rounded-lg border border-line bg-ink-800">
-                  {a.poster_url ? <Image src={a.poster_url} alt="" fill sizes="112px" className="object-cover" /> : <span className="absolute inset-0 grid place-items-center text-[10px] font-semibold uppercase text-muted/70" aria-hidden>No art</span>}
-                </span>
-                <span className="mt-1 line-clamp-2 block text-xs font-medium">{a.anime_title}</span>
-                <span className="block text-[11px] text-muted">Episode {Number(a.episode_number)}</span>
+      <div className="-mt-10 flex items-end gap-4">
+        <span className="rounded-full border-4 border-ink-950">
+          <Avatar url={p.avatar_url as string | null} name={String(p.display_name)} size={80} />
+        </span>
+        {aprValue && (
+          <span className="ml-auto mb-2 rounded-xl border border-lime-400/40 bg-lime-400/10 px-3 py-1.5 text-right">
+            <span className="block text-[10px] uppercase tracking-wider text-muted">APR</span>
+            <span className="block text-lg font-extrabold text-lime-300">{aprValue}</span>
+            <span className="block text-[10px] text-muted">{Number(apr?.rating_count ?? 0)} rating{Number(apr?.rating_count ?? 0) === 1 ? "" : "s"}</span>
+          </span>
+        )}
+      </div>
+
+      <h1 className="mt-3 truncate text-2xl font-extrabold">{p.display_name as string}</h1>
+      <p className="text-sm text-muted">@{p.username as string}</p>
+      <p className="mt-1 text-sm text-muted">
+        <strong className="text-fg">{shortCount(postList.length)}</strong> Posts ·{" "}
+        <strong className="text-fg">{shortCount(followers)}</strong> followers ·{" "}
+        <strong className="text-fg">{shortCount(following)}</strong> following
+      </p>
+
+      {p.bio ? <p className="mt-3 whitespace-pre-line text-sm leading-relaxed text-fg/90">{p.bio as string}</p>
+        : isMe ? <Link href="/settings/account" className="mt-3 inline-block text-sm text-muted hover:text-lime-400">Add a short bio to make your profile your own ✏</Link> : null}
+
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        {isMe ? (
+          <>
+            <Link href="/community/new" className="inline-flex min-h-11 items-center rounded-xl bg-lime-400 px-4 text-sm font-bold text-[#0a0f02] hover:bg-lime-300">+ Post</Link>
+            <Link href="/settings/account" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm hover:border-lime-400/60">Edit profile</Link>
+          </>
+        ) : (
+          <FollowButton userId={p.id as string} initialFollowing={!!mine} initialFollowers={followers} signedIn={!!me?.profile} next={path} />
+        )}
+        <LinksPill links={myLinks as ProfileLink[]} isOwner={isMe} />
+        <span className="ml-auto"><ShareButton path={path} title={`${p.display_name as string} on ANIBRARY`} /></span>
+      </div>
+
+      {isMe && <div className="mt-4"><BannerUpload hasBanner={!!banner} /></div>}
+
+      <nav aria-label="Profile sections" className="mt-7 flex gap-2 border-b border-line">
+        {(["posts", "playlist"] as const).map((t) => (
+          <Link key={t} href={`${path}?tab=${t}`} aria-current={tab === t ? "page" : undefined}
+            className={`-mb-px border-b-2 px-4 py-2 text-sm capitalize ${tab === t ? "border-lime-400 font-semibold text-lime-300" : "border-transparent text-muted hover:text-fg"}`}>
+            {t}
+          </Link>
+        ))}
+      </nav>
+
+      {tab === "posts" ? (
+        postList.length === 0 ? (
+          <p className="mt-6 rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">No posts yet.</p>
+        ) : (
+          <ul className="mt-5 grid gap-2">
+            {postList.map((x) => (
+              <li key={x.id}>
+                <Link href={`/community/${x.id}`} className="block rounded-xl border border-line bg-ink-850 px-4 py-3 text-sm hover:border-lime-400/60">
+                  <span className="block font-medium">{x.title}</span>
+                  <span className="block text-xs text-muted">{new Date(x.created_at).toLocaleDateString()}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )
+      ) : playlistList.length === 0 ? (
+        <p className="mt-6 rounded-xl border border-dashed border-line p-6 text-center text-sm text-muted">No public playlists.</p>
+      ) : (
+        <ul className="mt-5 grid gap-2 sm:grid-cols-2">
+          {playlistList.map((pl) => (
+            <li key={pl.id}>
+              <Link href={`/library/${pl.id}`} className="flex min-h-14 items-center justify-between rounded-xl border border-line bg-ink-850 px-4 py-3 text-sm hover:border-lime-400/60">
+                <span className="min-w-0 truncate font-medium">{pl.name}</span>
+                <span className="shrink-0 text-xs text-muted">{pl.playlist_items?.[0]?.count ?? 0} anime</span>
               </Link>
-            </li>))}</ul>
-        )}
-      </section>
-      {entries.some((e) => e.is_favourite && e.anime) && (
-        <section className="mt-8" aria-labelledby="fav"><h2 id="fav" className="mb-2 font-bold">Favourites</h2>
-          <ul className="flex flex-wrap gap-2">{entries.filter((e) => e.is_favourite && e.anime).map((e) => <li key={e.anime_id}><Link href={`/anime/${e.anime!.slug}`} className="inline-flex rounded-full border border-lime-400/40 px-3 py-1 text-sm hover:border-lime-400">{e.anime!.title}</Link></li>)}</ul>
-        </section>
+            </li>
+          ))}
+        </ul>
       )}
-      <section className="mt-8" aria-labelledby="wl"><h2 id="wl" className="mb-2 font-bold">Watchlist</h2>
-        {entries.length === 0 ? <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">{isMe ? "Your watchlist is empty." : "Nothing to show — empty, or this watchlist is private."}</p> : (
-          <ul className="flex flex-wrap gap-2">{entries.filter((e) => e.anime).map((e) => <li key={e.anime_id}><Link href={`/anime/${e.anime!.slug}`} className="inline-flex gap-2 rounded-full border border-line px-3 py-1 text-sm hover:border-lime-400/60">{e.anime!.title}<span className="text-xs capitalize text-muted">{e.status}</span></Link></li>)}</ul>
-        )}
-      </section>
-      <section className="mt-8" aria-labelledby="posts"><h2 id="posts" className="mb-2 font-bold">Community posts</h2>
-        {(posts ?? []).length === 0 ? <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">No posts yet.</p> : (
-          <ul className="grid gap-2">{(posts ?? []).map((x) => <li key={x.id as string}><Link href={`/community/${x.id}`} className="block rounded-xl border border-line bg-ink-850 px-4 py-2 text-sm hover:border-lime-400/60">{x.title as string}</Link></li>)}</ul>
-        )}
-      </section>
     </div>
   );
 }

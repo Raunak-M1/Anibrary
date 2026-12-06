@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CommentActions, CommentForm, DeleteButton, ReactionBar, ReportButton } from "@/components/community/CommunityForms";
+import { PostRating } from "@/components/social/PostRating";
 import { requireFeature } from "@/lib/features";
 import { getMe } from "@/lib/auth/session";
 import { buildThread, type Threaded } from "@/lib/community-text";
@@ -31,10 +32,12 @@ export default async function PostPage({ params, searchParams }: Props) {
 
   const { data: post } = await sb.from("community_posts").select("id,title,body,link_url,image_url,is_locked,is_pinned,created_at,author_id,profiles(username,display_name)").eq("id", postId).maybeSingle();
   if (!post) notFound();
-  const [{ data: comments }, { data: reactions }, { data: tagRows }] = await Promise.all([
+  const [{ data: comments }, { data: reactions }, { data: tagRows }, { data: ratingSummary }, { data: myRating }] = await Promise.all([
     sb.from("post_comments").select("id,body,created_at,author_id,parent_id,profiles(username,display_name)").eq("post_id", postId).order("created_at").limit(200),
     sb.from("post_reactions").select("user_id,kind").eq("post_id", postId),
     sb.from("post_tags").select("tag").eq("post_id", postId).order("tag"),
+    sb.from("post_rating_summary").select("average,rating_count").eq("post_id", postId).maybeSingle(),
+    me ? sb.from("post_ratings").select("score").eq("post_id", postId).eq("user_id", me.user.id).maybeSingle() : Promise.resolve({ data: null }),
   ]);
   const tags = (tagRows ?? []).map((r) => r.tag as string);
   const counts: Record<string, number> = {};
@@ -74,6 +77,16 @@ export default async function PostPage({ params, searchParams }: Props) {
       {own && imageError && <p role="alert" className="mt-3 rounded-lg border border-line p-3 text-xs text-danger">Your post is published, but the picture was not: {imageError}</p>}
       {tags.length > 0 && <p className="mt-3 flex flex-wrap gap-2">{tags.map((g) => <Link key={g} href={`/community?tag=${encodeURIComponent(g)}`} className="rounded-full border border-line px-2.5 py-0.5 text-xs text-muted hover:border-lime-400 hover:text-lime-300">#{g}</Link>)}</p>}
       {post.link_url && <p className="mt-3 text-sm"><a href={post.link_url as string} rel="nofollow ugc noopener noreferrer" target="_blank" className="break-all text-lime-400 underline">{post.link_url as string}</a> <span className="text-xs text-muted">(external link)</span></p>}
+      <div className="mt-5 border-t border-line pt-4">
+        <PostRating
+          postId={postId}
+          average={ratingSummary?.average == null ? null : Number(ratingSummary.average)}
+          ratingCount={Number(ratingSummary?.rating_count ?? 0)}
+          mine={myRating?.score == null ? null : Number(myRating.score)}
+          canRate={!!me?.profile && !own}
+          next={`/community/${postId}`}
+        />
+      </div>
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><ReactionBar postId={postId} counts={counts} mine={mine} /><span className="flex items-center gap-3">{own && <DeleteButton targetType="post" targetId={postId} />}<ReportButton targetType="post" targetId={postId} /></span></div>
 
       <section className="mt-8" aria-labelledby="cm"><h2 id="cm" className="mb-3 font-bold">{flat.length} comment{flat.length === 1 ? "" : "s"}</h2>

@@ -158,7 +158,7 @@ export function HeaderClient({ brandName, nav, viewer }: Props) {
     if (section === "Community") {
       return (
         <Link
-          href="/community?find=users"
+          href="/community/users"
           aria-label="Find user profiles"
           className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line text-muted hover:bg-ink-850 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
         >

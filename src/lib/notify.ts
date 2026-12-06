@@ -2,10 +2,10 @@ import "server-only";
 import { extractMentions } from "./community-text";
 import { createAdminClient } from "./supabase/admin";
 
-type Type = "reply" | "mention" | "support" | "reminder" | "announcement" | "security" | "episode";
-type PrefCol = "notify_community" | "notify_mentions" | "notify_episodes" | "notify_announcements";
+type Type = "reply" | "mention" | "support" | "reminder" | "announcement" | "security" | "episode" | "follow";
+type PrefCol = "notify_community" | "notify_mentions" | "notify_episodes" | "notify_announcements" | "notify_follows";
 /** Which preference column can silence each type. Support, security and reminder messages are always delivered. */
-export const PREFERENCE_FOR: Partial<Record<Type, PrefCol>> = { reply: "notify_community", mention: "notify_mentions", episode: "notify_episodes", announcement: "notify_announcements" };
+export const PREFERENCE_FOR: Partial<Record<Type, PrefCol>> = { reply: "notify_community", mention: "notify_mentions", episode: "notify_episodes", announcement: "notify_announcements", follow: "notify_follows" };
 
 /** Creates an in-app notification. Uses the service role because users cannot insert notifications for others. Honours the user's notification switches. Never throws. */
 export async function notify(userId: string, n: { type: Type; title: string; body?: string; link?: string; dedupeKey?: string }) {
