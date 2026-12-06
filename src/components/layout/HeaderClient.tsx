@@ -103,7 +103,7 @@ export function HeaderClient({ brandName, nav, viewer }: Props) {
         return (
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-lime-400 px-4 text-sm font-bold text-on-accent hover:bg-lime-300"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-lime-400 px-4 text-sm font-bold text-[#0a0f02] hover:bg-lime-300"
           >
             Login
           </Link>
@@ -201,7 +201,7 @@ export function HeaderClient({ brandName, nav, viewer }: Props) {
           href="/"
           className="min-w-0 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
         >
-          <span className="block truncate text-sm font-black tracking-[0.12em] text-fg sm:text-base">
+          <span className="block truncate text-base font-black tracking-[0.12em] text-lime-400 sm:text-lg">
             {brandName}
           </span>
           <span className="block truncate text-[11px] leading-4 text-muted">
