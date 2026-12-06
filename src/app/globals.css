@@ -66,3 +66,7 @@ img, video { max-width: 100%; height: auto; }
 a.bg-lime-400, button.bg-lime-400, a.bg-lime-400 *, button.bg-lime-400 * {
   color: #0a0f02;
 }
+
+@theme {
+  --color-danger: #ff6b6b;
+}
