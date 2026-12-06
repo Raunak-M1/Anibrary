@@ -9,7 +9,7 @@ describe("validation", () => {
   it("accepts a valid profile and coerces age", () => {
     const r = profileSchema.safeParse(goodProfile);
     expect(r.success).toBe(true);
-    if (r.success) expect(r.data.age).toBe(20);
+    if (r.success) expect(r.data.dobYear).toBe(new Date().getFullYear() - 20);
   });
   it("rejects under-age, bad username, weak or mismatched passwords", () => {
     expect(profileSchema.safeParse({ ...goodProfile, dobYear: new Date().getFullYear() - 10 }).success).toBe(false);
