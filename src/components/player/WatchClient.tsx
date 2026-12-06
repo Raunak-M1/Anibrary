@@ -11,7 +11,6 @@ import {
   effectiveSkips, nextEpisode, progressUpdate, resolvePlayback, resumePosition,
   type ElsewhereOption, type LanguageOption, type Preferences,
 } from "@/lib/player/selection";
-import { WatchTogetherButton } from "@/components/rooms/RoomButtons";
 import { VideoPlayer } from "./VideoPlayer";
 
 const COUNTDOWN_SECONDS = 5;
