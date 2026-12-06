@@ -1,5 +1,3 @@
-cd ~/Anibrary
-cat > src/components/admin/SettingsSection.tsx << 'EOF'
 import { SettingForm, type SettingField } from "@/components/admin/AdminActions";
 import { FEATURES, HIDEABLE_NAV, SETTING_KEYS, SETTINGS, type SettingKey } from "@/lib/admin/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -50,4 +48,3 @@ export async function SettingsSection({ keys }: { keys: SettingKey[] }) {
     </>
   );
 }
-EOF
