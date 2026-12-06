@@ -201,7 +201,7 @@ export function HeaderClient({ brandName, nav, viewer }: Props) {
           href="/"
           className="min-w-0 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
         >
-          <span className="block truncate text-base font-black tracking-[0.12em] text-lime-400 sm:text-lg">
+          <span className="block truncate text-xl font-black tracking-[0.12em] text-lime-400 sm:text-2xl">
             {brandName}
           </span>
           <span className="block truncate text-[11px] leading-4 text-muted">

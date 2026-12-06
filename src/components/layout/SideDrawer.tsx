@@ -147,7 +147,7 @@ export function SideDrawer({
           <Link
             href="/"
             onClick={() => onClose(false)}
-            className="truncate text-base font-black tracking-[0.12em] text-fg"
+            className="truncate text-xl font-black tracking-[0.12em] text-lime-400"
           >
             {brandName}
           </Link>
