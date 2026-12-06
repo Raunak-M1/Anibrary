@@ -19,15 +19,31 @@ export const passwordSchema = z
 
 export const MIN_AGE = 13;
 
+/** Age in whole years, or null when the date does not exist (e.g. 31 February) or is absurd. */
+export function ageFromDob(year: number, month: number, day: number): number | null {
+  const d = new Date(Date.UTC(year, month - 1, day));
+  if (d.getUTCFullYear() !== year || d.getUTCMonth() !== month - 1 || d.getUTCDate() !== day) return null;
+  const now = new Date();
+  let age = now.getUTCFullYear() - year;
+  const beforeBirthday =
+    now.getUTCMonth() + 1 < month || (now.getUTCMonth() + 1 === month && now.getUTCDate() < day);
+  if (beforeBirthday) age -= 1;
+  return age < 0 || age > 120 ? null : age;
+}
+
 export const profileSchema = z
   .object({
     name: z.string().trim().min(1, "Enter your name").max(50),
-    age: z.coerce.number({ invalid_type_error: "Enter your age" } as never).int("Enter a whole number").min(MIN_AGE, `You must be at least ${MIN_AGE}`).max(120, "Enter a valid age"),
+    dobDay: z.coerce.number().int().min(1).max(31),
+    dobMonth: z.coerce.number().int().min(1).max(12),
+    dobYear: z.coerce.number().int().min(1900).max(new Date().getFullYear()),
     username: usernameSchema,
     password: passwordSchema,
     confirmPassword: z.string(),
   })
-  .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords don’t match" });
+  .refine((v) => v.password === v.confirmPassword, { path: ["confirmPassword"], message: "Passwords don\u2019t match" })
+  .refine((v) => ageFromDob(v.dobYear, v.dobMonth, v.dobDay) !== null, { path: ["dobDay"], message: "Enter a real date of birth" })
+  .refine((v) => (ageFromDob(v.dobYear, v.dobMonth, v.dobDay) ?? 0) >= MIN_AGE, { path: ["dobDay"], message: `You must be at least ${MIN_AGE}` });
 export type ProfileInput = z.infer<typeof profileSchema>;
 
 export const changePasswordSchema = z
@@ -39,7 +55,11 @@ export const resetPasswordSchema = z
   .object({ password: passwordSchema, confirm: z.string() })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords don’t match" });
 
-export const WATCH_STATUSES = ["watching", "completed", "planning", "dropped"] as const;
+/** Status is automatic: there is no manual control. `dropped` rows kept from the old model have no status. */
+export const WATCH_STATUSES = ["watching", "watched"] as const;
+export const PLAYLIST_LIMIT = 100;
+export const PLAYLIST_LIMIT_MESSAGE = "You have reached the maximum of 100 playlists. Delete some playlists to add a new one.";
+export const playlistNameSchema = z.string().trim().min(1, "Enter a name").max(60, "Use at most 60 characters");
 export const visibilitySchema = z.enum(["public", "members", "private"]);
 
 /** Only same-site relative paths are honoured for post-login redirects (blocks open redirects). */

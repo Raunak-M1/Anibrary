@@ -11,7 +11,6 @@ import {
   effectiveSkips, nextEpisode, progressUpdate, resolvePlayback, resumePosition,
   type ElsewhereOption, type LanguageOption, type Preferences,
 } from "@/lib/player/selection";
-import { WatchTogetherButton } from "@/components/rooms/RoomButtons";
 import { VideoPlayer } from "./VideoPlayer";
 
 const COUNTDOWN_SECONDS = 5;
@@ -272,7 +271,7 @@ export function WatchClient({ data, autoPlay }: { data: PlaybackData; autoPlay: 
             {prevEp ? <Link href={`/watch/${prevEp.id}`} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-sm hover:border-lime-400/60"><ChevronLeft size={14} aria-hidden /> Previous</Link> : null}
             {nextEp ? <Link href={`/watch/${nextEp.id}`} className="inline-flex items-center gap-1 rounded-lg border border-line px-3 py-1.5 text-sm hover:border-lime-400/60">Next <ChevronRight size={14} aria-hidden /></Link> : null}
           </div>
-          <WatchTogetherButton episodeId={episode.id} signedIn={signedIn} />
+          
           {resolved.source && <ReportIssue signedIn={signedIn} sourceId={resolved.source.id} next={here} />}
           <details className="text-xs text-muted">
             <summary className="cursor-pointer hover:text-fg">Keyboard shortcuts</summary>

@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { api, msg } from "@/lib/client/api";
 import { emailSchema, otpSchema } from "@/lib/validation";
 import { ErrorBox, Field, OkBox, Spinner, ghostBtn, inputCls, primaryBtn } from "./ui";
+import { CodeBoxes } from "./CodeBoxes";
 
 const RESEND_COOLDOWN = 60;
 const EmailForm = z.object({ email: emailSchema });
@@ -64,7 +65,7 @@ export function OtpEntry({ purpose, onVerified }: { purpose: "signup" | "login";
           <input {...emailForm.register("email")} type="email" autoComplete="email" inputMode="email" className={inputCls} />
         </Field>
         {error && <ErrorBox>{error}</ErrorBox>}
-        <button disabled={emailForm.formState.isSubmitting} className={primaryBtn}>{emailForm.formState.isSubmitting && <Spinner />} Send OTP</button>
+        <button disabled={emailForm.formState.isSubmitting} className={primaryBtn}>{emailForm.formState.isSubmitting && <Spinner />} Continue</button>
       </form>
     );
   }
@@ -72,17 +73,19 @@ export function OtpEntry({ purpose, onVerified }: { purpose: "signup" | "login";
   return (
     <form onSubmit={codeForm.handleSubmit(verify)} noValidate className="grid gap-4">
       {info && <OkBox>{info}</OkBox>}
-      <Field label="6-digit code" error={codeForm.formState.errors.code?.message}>
-        <input {...codeForm.register("code")} inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus className={`${inputCls} text-center text-lg tracking-[0.5em]`} />
-      </Field>
+      <div className="grid gap-2">
+        <p className="text-sm text-muted">We&rsquo;ve sent a 6-digit code to <span className="text-fg">{email}</span></p>
+        <CodeBoxes value={codeForm.watch("code") ?? ""} onChange={(v) => codeForm.setValue("code", v, { shouldValidate: v.length === 6 })} />
+        {codeForm.formState.errors.code?.message && <p className="text-xs text-danger">{codeForm.formState.errors.code.message}</p>}
+      </div>
       <p className="text-xs text-muted" aria-live="polite">
         {expires > 0 ? <>Code expires in <span className="tabular-nums text-fg">{mmss(expires)}</span>.</> : "This code has expired. Request a new one."}
       </p>
       {error && <ErrorBox>{error}</ErrorBox>}
       <button disabled={codeForm.formState.isSubmitting || expires <= 0} className={primaryBtn}>{codeForm.formState.isSubmitting && <Spinner />} Verify</button>
       <div className="flex items-center justify-between gap-2">
-        <button type="button" disabled={cooldown > 0} onClick={() => void send(email, true)} className={ghostBtn}>{cooldown > 0 ? `Resend OTP in ${cooldown}s` : "Resend OTP"}</button>
-        <button type="button" onClick={() => { setStep("email"); setError(null); setInfo(null); }} className="text-sm text-muted hover:text-fg">Change email</button>
+        <button type="button" disabled={cooldown > 0} onClick={() => void send(email, true)} className={ghostBtn}>{cooldown > 0 ? `Resend in ${cooldown}s` : "Didn\u2019t get the code? Resend"}</button>
+        <button type="button" onClick={() => { setStep("email"); setError(null); setInfo(null); }} className="text-sm text-muted hover:text-fg">Edit email</button>
       </div>
     </form>
   );

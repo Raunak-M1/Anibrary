@@ -1,122 +1,250 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Bell, Library, LogIn, LogOut, Menu, Search, Settings, ShieldCheck, User, X } from "lucide-react";
-import { Avatar } from "@/components/account/Avatar";
+import { usePathname } from "next/navigation";
+import { useCallback, useRef, useState } from "react";
+import {
+  Bell,
+  Plus,
+  Search,
+  Settings,
+} from "lucide-react";
+import { SideDrawer } from "./SideDrawer";
+import { BottomBar } from "./BottomBar";
 
-export type Viewer = { kind: "guest" } | { kind: "owner" } | { kind: "user"; username: string; displayName: string; avatarUrl: string | null; unread: number };
-interface Props { nav: { href: string; label: string }[]; viewer: Viewer }
+export type Viewer =
+  | { kind: "guest" }
+  | { kind: "owner" }
+  | {
+      kind: "user";
+      username: string;
+      displayName: string;
+      avatarUrl: string | null;
+      unread: number;
+    };
 
-export function HeaderClient({ nav, viewer }: Props) {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [menu, setMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const away = (e: MouseEvent) => { if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenu(false); };
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
-    document.addEventListener("mousedown", away); document.addEventListener("keydown", esc);
-    return () => { document.removeEventListener("mousedown", away); document.removeEventListener("keydown", esc); };
-  }, [menu]);
-  useEffect(() => setMenu(false), [pathname]);
+interface NavItem {
+  href: string;
+  label: string;
+}
 
-  async function logout() {
-    setBusy(true);
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-    } finally {
-      setBusy(false);
-      setOpen(false);
-      router.push("/");
-      router.refresh();
-    }
+interface Props {
+  brandName: string;
+  nav: NavItem[];
+  viewer: Viewer;
+}
+
+function currentSection(pathname: string) {
+  if (pathname === "/") return "Home";
+  if (pathname.startsWith("/library")) return "Library";
+  if (pathname.startsWith("/search")) return "Search";
+  if (pathname.startsWith("/community")) return "Community";
+
+  if (
+    pathname.startsWith("/profile") ||
+    pathname.startsWith("/settings") ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/signup") ||
+    pathname.startsWith("/admin")
+  ) {
+    return "Account";
   }
 
-  const link = (href: string) =>
-    `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${pathname === href ? "text-lime-400" : "text-muted hover:text-fg"}`;
+  if (pathname.startsWith("/news")) return "News";
+  if (pathname.startsWith("/schedule")) return "Schedule";
+  if (pathname.startsWith("/privacy")) return "Privacy";
+  if (pathname.startsWith("/terms")) return "Terms";
+  if (pathname.startsWith("/feedback")) return "Feedback";
+  if (pathname.startsWith("/support")) return "Support";
 
-  const account =
-    viewer.kind === "guest" ? (
-      <Link href="/login" className="inline-flex items-center gap-2 rounded-lg bg-lime-400 px-3.5 py-2 text-sm font-semibold text-on-accent transition hover:bg-lime-300">
-        <LogIn size={16} aria-hidden /> Login
-      </Link>
-    ) : (
-      <div className="flex items-center gap-2">
-        {viewer.kind === "owner" ? (
-          <Link href="/admin" className="inline-flex items-center gap-1.5 rounded-lg border border-lime-400/50 bg-lime-400/10 px-3 py-2 text-sm font-semibold text-lime-400">
-            <ShieldCheck size={16} aria-hidden /> KEY ID
+  return "ANIBRARY";
+}
+
+function MenuGlyph() {
+  return (
+    <span aria-hidden className="grid w-5 gap-1">
+      <span className="block h-0.5 w-5 rounded-full bg-lime-400" />
+      <span className="block h-0.5 w-5 rounded-full bg-muted" />
+      <span className="block h-0.5 w-5 rounded-full bg-muted" />
+    </span>
+  );
+}
+
+export function HeaderClient({ brandName, nav, viewer }: Props) {
+  const pathname = usePathname();
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+
+  const closeDrawer = useCallback((restoreFocus = false) => {
+    setDrawerOpen(false);
+    if (restoreFocus) {
+      window.setTimeout(() => menuButtonRef.current?.focus(), 0);
+    }
+  }, []);
+
+  const section = currentSection(pathname);
+
+  const desktopLink = (href: string) => {
+    const active =
+      href === "/"
+        ? pathname === "/"
+        : pathname === href || pathname.startsWith(`${href}/`);
+
+    return `rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
+      active
+        ? "text-lime-400"
+        : "text-muted hover:bg-ink-850 hover:text-fg"
+    }`;
+  };
+
+  function rightAction() {
+    if (section === "Home") {
+      if (viewer.kind === "guest") {
+        return (
+          <Link
+            href="/login"
+            style={{ color: "#0a0f02" }}
+            className="inline-flex min-h-11 items-center justify-center rounded-xl bg-lime-400 px-4 text-sm font-bold text-[#0a0f02] hover:bg-lime-300"
+          >
+            Login
           </Link>
-        ) : (
-          <>
-            <Link href="/notifications" aria-label={viewer.unread > 0 ? `Notifications, ${viewer.unread} unread` : "Notifications"} className="relative inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line text-muted hover:text-fg">
-              <Bell size={18} aria-hidden />
-              {viewer.unread > 0 && <span className="absolute -right-1 -top-1 grid min-w-4 place-items-center rounded-full bg-lime-400 px-1 text-[10px] font-bold text-on-accent">{viewer.unread > 99 ? "99+" : viewer.unread}</span>}
-            </Link>
-            <div ref={menuRef} className="relative">
-              <button type="button" onClick={() => setMenu((v) => !v)} aria-haspopup="menu" aria-expanded={menu} aria-label={`Account menu for ${viewer.username}`}
-                className="inline-flex h-10 items-center gap-2 rounded-lg border border-line pl-1 pr-2.5 text-sm text-muted hover:text-fg">
-                <Avatar url={viewer.avatarUrl} name={viewer.displayName} size={32} />
-                <span className="hidden max-w-28 truncate lg:inline">@{viewer.username}</span>
-              </button>
-              {menu && (
-                <div role="menu" aria-label="Account" className="absolute right-0 z-50 mt-2 w-52 overflow-hidden rounded-xl border border-line bg-ink-900 py-1 shadow-xl">
-                  <p className="truncate px-3 py-2 text-xs text-muted">Signed in as <span className="font-semibold text-fg">{viewer.displayName}</span></p>
-                  <Link role="menuitem" href={`/profile/${viewer.username}`} className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-ink-800"><User size={16} aria-hidden /> My profile</Link>
-                  <Link role="menuitem" href="/library" className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-ink-800"><Library size={16} aria-hidden /> My library</Link>
-                  <Link role="menuitem" href="/settings/account" className="flex items-center gap-2 px-3 py-2 text-sm hover:bg-ink-800"><Settings size={16} aria-hidden /> Settings</Link>
-                  <button role="menuitem" type="button" onClick={logout} disabled={busy} className="flex w-full items-center gap-2 border-t border-line px-3 py-2 text-left text-sm text-muted hover:bg-ink-800 hover:text-fg disabled:opacity-50"><LogOut size={16} aria-hidden /> {busy ? "Signing out…" : "Log out"}</button>
-                </div>
-              )}
-            </div>
-          </>
-        )}
-        {viewer.kind === "owner" && (
-        <button onClick={logout} disabled={busy} className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-2 text-sm text-muted transition hover:text-fg disabled:opacity-50">
-          <LogOut size={16} aria-hidden /> <span className="hidden sm:inline">{busy ? "Signing out…" : "Log out"}</span>
-          <span className="sr-only sm:hidden">Log out</span>
-        </button>
-        )}
-      </div>
-    );
+        );
+      }
+
+      if (viewer.kind === "user") {
+        return (
+          <Link
+            href="/notifications"
+            aria-label={
+              viewer.unread > 0
+                ? `Notifications, ${viewer.unread} unread`
+                : "Notifications"
+            }
+            className="relative inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line text-muted hover:bg-ink-850 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+          >
+            <Bell size={20} aria-hidden />
+            {viewer.unread > 0 && (
+              <span className="absolute -right-1 -top-1 grid min-w-5 place-items-center rounded-full bg-lime-400 px-1 text-[10px] font-bold leading-5 text-on-accent">
+                {viewer.unread > 99 ? "99+" : viewer.unread}
+              </span>
+            )}
+          </Link>
+        );
+      }
+
+      return (
+        <Link
+          href="/admin"
+          aria-label="Open admin panel"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line text-muted hover:bg-ink-850 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+        >
+          <Settings size={20} aria-hidden />
+        </Link>
+      );
+    }
+
+    if (section === "Library" && viewer.kind === "user") {
+      return (
+        <Link
+          href="/library?create=1"
+          aria-label="Create playlist"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line text-muted hover:bg-ink-850 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+        >
+          <Plus size={21} aria-hidden />
+        </Link>
+      );
+    }
+
+    if (section === "Community") {
+      return (
+        <Link
+          href="/community?find=users"
+          aria-label="Find user profiles"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line text-muted hover:bg-ink-850 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+        >
+          <Search size={20} aria-hidden />
+        </Link>
+      );
+    }
+
+    if (section === "Account" && viewer.kind !== "guest") {
+      return (
+        <Link
+          href={viewer.kind === "owner" ? "/admin/settings" : "/settings/account"}
+          aria-label="Open settings"
+          className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-line text-muted hover:bg-ink-850 hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+        >
+          <Settings size={20} aria-hidden />
+        </Link>
+      );
+    }
+
+    return <span aria-hidden className="h-11 w-11" />;
+  }
 
   return (
     <>
-      <nav aria-label="Primary" className="ml-4 hidden items-center gap-1 md:flex">
-        {nav.map((n) => <Link key={n.href} href={n.href} className={link(n.href)} aria-current={pathname === n.href ? "page" : undefined}>{n.label}</Link>)}
-      </nav>
+      <div className="mx-auto flex min-h-16 max-w-[1500px] items-center gap-3 px-3 sm:px-6">
+        <button
+          ref={menuButtonRef}
+          type="button"
+          aria-label="Open navigation"
+          aria-haspopup="dialog"
+          aria-expanded={drawerOpen}
+          aria-controls="site-drawer"
+          onClick={() => setDrawerOpen(true)}
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line hover:bg-ink-850 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400 md:hidden"
+        >
+          <MenuGlyph />
+        </button>
 
-      <div className="ml-auto flex items-center gap-2">
-        <form action="/search" role="search" className={`${searchOpen ? "flex" : "hidden"} items-center md:flex`}>
-          <label htmlFor="hdr-q" className="sr-only">Search anime</label>
-          <input id="hdr-q" name="q" type="search" placeholder="Search anime…" maxLength={80} autoComplete="off"
-            className="h-10 w-44 rounded-lg border border-line bg-ink-850 px-3 text-sm placeholder:text-muted focus:border-lime-400 sm:w-56 lg:w-72" />
-        </form>
-        <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line text-muted hover:text-fg md:hidden"
-          aria-label={searchOpen ? "Close search" : "Open search"} aria-expanded={searchOpen} onClick={() => setSearchOpen((v) => !v)}>
-          {searchOpen ? <X size={18} /> : <Search size={18} />}
-        </button>
-        {account}
-        <button type="button" className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-line text-muted hover:text-fg md:hidden"
-          aria-label="Menu" aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((v) => !v)}>
-          {open ? <X size={18} /> : <Menu size={18} />}
-        </button>
+        <Link
+          href="/"
+          className="min-w-0 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lime-400"
+        >
+          <span className="block truncate text-xl font-black tracking-[0.12em] text-lime-400 sm:text-2xl">
+            {brandName}
+          </span>
+          <span className="block truncate text-[11px] leading-4 text-muted">
+            {section}
+          </span>
+        </Link>
+
+        <nav
+          aria-label="Desktop primary navigation"
+          className="ml-5 hidden items-center gap-1 md:flex"
+        >
+          {nav.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={
+                pathname === item.href ||
+                (item.href !== "/" && pathname.startsWith(`${item.href}/`))
+                  ? "page"
+                  : undefined
+              }
+              className={desktopLink(item.href)}
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="ml-auto flex shrink-0 items-center">
+          {rightAction()}
+        </div>
       </div>
 
-      {open && (
-        <nav id="mobile-nav" aria-label="Mobile" className="absolute inset-x-0 top-16 border-b border-line bg-ink-950 p-3 md:hidden">
-          <ul className="grid gap-1">
-            {nav.map((n) => (
-              <li key={n.href}><Link href={n.href} onClick={() => setOpen(false)} className={`block ${link(n.href)} py-3 text-base`}>{n.label}</Link></li>
-            ))}
-          </ul>
-        </nav>
-      )}
+      <SideDrawer
+        brandName={brandName}
+        nav={nav}
+        open={drawerOpen}
+        viewer={viewer}
+        onClose={closeDrawer}
+      />
+
+      <BottomBar nav={nav} viewer={viewer} />
     </>
   );
 }

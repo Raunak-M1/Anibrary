@@ -198,12 +198,37 @@ export function effectiveSkips(
   return { intro, outro };
 }
 
-/** Progress is only recorded for real playback data, and "completed" at 90%. */
-export function progressUpdate(position: number, duration: number | null): { position: number; duration: number | null; completed: boolean } | null {
+/** An episode counts as watched when two minutes or less remain. */
+export const WATCHED_TAIL_SECONDS = 120;
+
+/**
+ * Progress is only recorded for real playback data.
+ * Watched = `position >= duration - 120`. When the duration is unknown the player's
+ * `ended` event is the only thing that can mark it watched.
+ */
+export function progressUpdate(position: number, duration: number | null, ended = false): { position: number; duration: number | null; completed: boolean } | null {
   if (!Number.isFinite(position) || position < 1) return null;
   if (duration != null && (!Number.isFinite(duration) || duration <= 0)) return null;
   const p = Math.floor(position);
-  return { position: duration ? Math.min(p, Math.floor(duration)) : p, duration: duration ? Math.floor(duration) : null, completed: !!duration && position / duration >= 0.9 };
+  const completed = duration ? p >= Math.floor(duration) - WATCHED_TAIL_SECONDS : ended === true;
+  return { position: duration ? Math.min(p, Math.floor(duration)) : p, duration: duration ? Math.floor(duration) : null, completed };
+}
+
+/**
+ * Automatic status for a whole anime. There is no manual control.
+ * Watched only when every published episode is watched AND the anime itself is finished;
+ * a RELEASING title stays "watching", and a newly published episode pulls it back to "watching".
+ */
+export function animeStatus(
+  watchedEpisodes: number,
+  publishedEpisodes: number,
+  animeStatusCode: string,
+): "watching" | "watched" | null {
+  if (watchedEpisodes <= 0 && publishedEpisodes <= 0) return null;
+  if (watchedEpisodes <= 0) return null;
+  const allDone = publishedEpisodes > 0 && watchedEpisodes >= publishedEpisodes;
+  const stillAiring = animeStatusCode === "RELEASING" || animeStatusCode === "NOT_YET_RELEASED";
+  return allDone && !stillAiring ? "watched" : "watching";
 }
 
 /** Resume point: none if effectively finished or at the very start. */

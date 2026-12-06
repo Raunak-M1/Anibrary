@@ -2,76 +2,71 @@
 
 @theme {
   --color-ink-950: #070807;
-  --color-ink-900: #0b0d0b;
-  --color-ink-850: #101310;
-  --color-ink-800: #151915;
-  --color-ink-700: #1d221d;
-  --color-line: #272e27;
-  --color-lime-300: #d2ff7a;
+  --color-ink-900: #0d0f0d;
+  --color-ink-850: #141714;
+  --color-ink-800: #1b1f1b;
+  --color-line: #262b26;
+  --color-fg: #f4f6f3;
+  --color-muted: #9aa39a;
   --color-lime-400: #b6ff3b;
-  --color-lime-500: #9be81f;
-  --color-fg: #f5f7f2;
-  --color-muted: #9aa396; /* 7.2:1 on ink-900 — passes WCAG AA */
-  --color-danger: #ff6b6b;
-  --color-on-accent: #070807; /* text/icons drawn on top of the lime accent */
+  --color-lime-300: #c9ff6e;
+  --color-on-accent: #0a0f02;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --radius-card: 14px;
+  --radius-xl: 0.9rem;
+  --radius-2xl: 1.1rem;
 }
 
 :root { color-scheme: dark; }
 
-/* Light theme: same tokens, different values. The accent gets deeper so it stays readable on light backgrounds. */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --color-ink-950: #f6f7f2; --color-ink-900: #eef0e8; --color-ink-850: #ffffff; --color-ink-800: #e8ebe1; --color-ink-700: #d9ddd0;
-  --color-line: #cfd5c4; --color-fg: #12150f; --color-muted: #55604f;
-  --color-lime-300: #4c9400; --color-lime-400: #3d7a00; --color-lime-500: #2f6200;
-  --color-danger: #b42318; --color-on-accent: #ffffff;
-}
-@media (prefers-color-scheme: light) {
-  :root[data-theme="system"] {
-    color-scheme: light;
-    --color-ink-950: #f6f7f2; --color-ink-900: #eef0e8; --color-ink-850: #ffffff; --color-ink-800: #e8ebe1; --color-ink-700: #d9ddd0;
-    --color-line: #cfd5c4; --color-fg: #12150f; --color-muted: #55604f;
-    --color-lime-300: #4c9400; --color-lime-400: #3d7a00; --color-lime-500: #2f6200;
-    --color-danger: #b42318; --color-on-accent: #ffffff;
-  }
-}
+html { background-color: var(--color-ink-950); color: var(--color-fg); -webkit-text-size-adjust: 100%; }
 
-/* Compact density: everything is rem-based, so a smaller root size tightens text and spacing together. */
-:root[data-density="compact"] { font-size: 14.5px; }
-:root[data-density="compact"] .rail { gap: 0.5rem; }
-/* Owner "card style": compact = smaller posters, no meta line. Unlayered, so it wins over the width utilities on the card. */
-:root[data-card="compact"] .anime-card { width: 7.5rem; }
-:root[data-card="compact"] .anime-card .card-meta { display: none; }
-
-html { background: var(--color-ink-950); }
 body {
-  min-height: 100dvh;
-  background:
-    radial-gradient(900px 500px at 85% -10%, rgb(182 255 59 / 0.08), transparent 60%),
-    radial-gradient(700px 400px at -10% 30%, rgb(182 255 59 / 0.04), transparent 60%),
-    var(--color-ink-950);
+  background-color: var(--color-ink-950);
   color: var(--color-fg);
   font-family: var(--font-sans);
+  min-height: 100dvh;
+  overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Visible, consistent keyboard focus */
-:focus-visible {
-  outline: 2px solid var(--color-lime-400);
-  outline-offset: 2px;
-  border-radius: 6px;
-}
+:root[data-density="compact"] body { font-size: 0.9375rem; line-height: 1.45; }
+:root[data-density="comfortable"] body { font-size: 1rem; line-height: 1.6; }
 
-/* Horizontal rails: hide scrollbar chrome but keep scrolling + snap */
-.rail { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 0.25rem; }
-.rail::-webkit-scrollbar { display: none; }
-.rail > * { scroll-snap-align: start; flex: none; }
+h1, h2, h3, h4 { text-wrap: balance; font-weight: 800; letter-spacing: -0.01em; }
+p { text-wrap: pretty; }
+a { color: inherit; text-decoration: none; }
 
-.skeleton { background: linear-gradient(90deg, var(--color-ink-800), var(--color-ink-700), var(--color-ink-800)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: var(--radius-card); }
-@keyframes shimmer { to { background-position: -200% 0; } }
+:focus-visible { outline: 2px solid var(--color-lime-400); outline-offset: 2px; }
+::selection { background: var(--color-lime-400); color: var(--color-on-accent); }
+::placeholder { color: var(--color-muted); }
+
+input, textarea, select, button { font: inherit; color: inherit; }
+img, video { max-width: 100%; height: auto; }
+
+:root[data-card="compact"] [data-card-details] { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@keyframes anibrary-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.skeleton { background-color: var(--color-ink-850); border-radius: var(--radius-xl); animation: anibrary-pulse 1.6s ease-in-out infinite; }
+
+* { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 999px; }
+*::-webkit-scrollbar-track { background: transparent; }
+
+/* Text on a lime background is always near-black (contrast about 16:1). */
+a.bg-lime-400, button.bg-lime-400, a.bg-lime-400 *, button.bg-lime-400 * {
+  color: #0a0f02;
+}
+
+@theme {
+  --color-danger: #ff6b6b;
 }

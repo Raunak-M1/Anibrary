@@ -50,7 +50,8 @@ export async function POST(req: Request) {
   if (!supabaseConfigured()) {
     return json({ error: "setup_required", message: "Accounts are not available yet: Supabase is not configured on this deployment." }, 503);
   }
-  if (!/^[A-Za-z0-9_]{3,20}$/.test(identifier)) return json(GENERIC, 401); // usernames only; email login is via OTP
+  const isEmail = identifier.includes("@");
+  if (!isEmail && !/^[A-Za-z0-9_]{3,20}$/.test(identifier)) return json(GENERIC, 401);
   const admin = createAdminClient();
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
   const ipHash = hashIp(key, ip);
@@ -63,15 +64,27 @@ export async function POST(req: Request) {
   const log = (success: boolean, reason: string, subjectId: string | null) =>
     admin.from("login_events").insert({ subject_type: "user", subject_id: subjectId, success, reason, ip_hash: ipHash, user_agent: userAgent.slice(0, 300) });
 
-  // Resolve username → auth email on the server only. The email is never returned to the browser.
-  const { data: profile } = await admin.from("profiles").select("id,status").eq("username", identifier).maybeSingle();
-  const { data: authUser } = profile ? await admin.auth.admin.getUserById(profile.id as string) : { data: null };
-  const email = authUser?.user?.email;
+  // Resolve the identifier to an auth email on the server only. The email is never returned to the browser.
+  let profile: { id: string; status: string } | null = null;
+  let email: string | undefined;
+  if (isEmail) {
+    email = identifier.toLowerCase();
+  } else {
+    const { data } = await admin.from("profiles").select("id,status").eq("username", identifier).maybeSingle();
+    profile = (data as { id: string; status: string } | null) ?? null;
+    const { data: authUser } = profile ? await admin.auth.admin.getUserById(profile.id) : { data: null };
+    email = authUser?.user?.email;
+  }
 
   const supabase = await createUserClient();
-  // Unknown username: still make a sign-in call against a non-existent address so timing is similar.
-  const { error } = await supabase.auth.signInWithPassword({ email: email ?? "nobody@invalid.example", password });
+  // Unknown identifier: still make a sign-in call against a non-existent address so timing is similar.
+  const { data: signed, error } = await supabase.auth.signInWithPassword({ email: email ?? "nobody@invalid.example", password });
+  if (isEmail && !error && signed?.user) {
+    const { data } = await admin.from("profiles").select("id,status").eq("id", signed.user.id).maybeSingle();
+    profile = (data as { id: string; status: string } | null) ?? null;
+  }
   if (error || !profile || !email) {
+    if (!error) await supabase.auth.signOut();
     await log(false, "bad_credentials", (profile?.id as string | undefined) ?? null);
     return json(GENERIC, 401);
   }
