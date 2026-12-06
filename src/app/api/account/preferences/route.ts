@@ -5,6 +5,8 @@ import { withUser } from "@/lib/player/api";
 export const runtime = "nodejs";
 
 const QUALITIES = [144, 240, 360, 480, 720, 1080, 1440, 2160] as const;
+// Dark only: `theme` is no longer accepted. z.object strips unknown keys, so an old client
+// that still sends `theme` is ignored rather than rejected.
 const Body = z.object({
   rememberServer: z.boolean().optional(),
   rememberLanguage: z.boolean().optional(),
@@ -21,7 +23,6 @@ const Body = z.object({
   notifyAnnouncements: z.boolean().optional(),
   emailNotifications: z.boolean().optional(),
   defaultSubtitleLanguageId: z.number().int().positive().nullable().optional(),
-  theme: z.enum(["dark", "light", "system"]).optional(),
   density: z.enum(["comfortable", "compact"]).optional(),
 });
 
@@ -32,7 +33,7 @@ export async function PATCH(req: Request) {
       defaultQuality: "default_quality", autoNext: "auto_next", skipIntro: "skip_intro", skipOutro: "skip_outro",
       playbackSpeed: "playback_speed", timezone: "timezone", notifyCommunity: "notify_community", notifyMentions: "notify_mentions", notifyEpisodes: "notify_episodes",
       notifyAnnouncements: "notify_announcements", emailNotifications: "email_notifications",
-      defaultSubtitleLanguageId: "default_subtitle_language_id", theme: "theme", density: "density",
+      defaultSubtitleLanguageId: "default_subtitle_language_id", density: "density",
     };
     const row: Record<string, unknown> = { user_id: userId };
     for (const [k, col] of Object.entries(map)) { const v = (body as Record<string, unknown>)[k]; if (v !== undefined) row[col] = v; }
