@@ -5,11 +5,11 @@ import { progressUpdate } from "@/lib/player/selection.ts";
 
 export const runtime = "nodejs";
 
-const Body = z.object({ episodeId: z.string().uuid(), position: z.number().finite().min(0).max(86_400), duration: z.number().finite().positive().max(86_400).nullable() });
+const Body = z.object({ episodeId: z.string().uuid(), position: z.number().finite().min(0).max(86_400), duration: z.number().finite().positive().max(86_400).nullable(), ended: z.boolean().optional() });
 
 export async function POST(req: Request) {
   return withUser(req, Body, async ({ userId, body, sb }) => {
-    const u = progressUpdate(body.position, body.duration);
+    const u = progressUpdate(body.position, body.duration, body.ended === true);
     if (!u) return json({ ok: true, saved: false }); // nothing real to record (e.g. playback hasn't started)
     const row: Record<string, unknown> = {
       user_id: userId, episode_id: body.episodeId, position_seconds: u.position, duration_seconds: u.duration, updated_at: new Date().toISOString(),

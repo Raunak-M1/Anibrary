@@ -55,7 +55,11 @@ export const resetPasswordSchema = z
   .object({ password: passwordSchema, confirm: z.string() })
   .refine((v) => v.password === v.confirm, { path: ["confirm"], message: "Passwords don’t match" });
 
-export const WATCH_STATUSES = ["watching", "completed", "planning", "dropped"] as const;
+/** Status is automatic: there is no manual control. `dropped` rows kept from the old model have no status. */
+export const WATCH_STATUSES = ["watching", "watched"] as const;
+export const PLAYLIST_LIMIT = 100;
+export const PLAYLIST_LIMIT_MESSAGE = "You have reached the maximum of 100 playlists. Delete some playlists to add a new one.";
+export const playlistNameSchema = z.string().trim().min(1, "Enter a name").max(60, "Use at most 60 characters");
 export const visibilitySchema = z.enum(["public", "members", "private"]);
 
 /** Only same-site relative paths are honoured for post-login redirects (blocks open redirects). */
