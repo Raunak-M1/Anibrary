@@ -6,7 +6,7 @@ import { createLimiter } from "@/lib/ratelimit";
 export const runtime = "nodejs";
 const limiter = createLimiter({ windowMs: 60 * 60_000, max: 10 });
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("open"), category: z.enum(["account", "playback", "billing", "bug", "other"]), subject: z.string().trim().min(3).max(140), body: z.string().trim().min(1).max(5000) }),
+  z.object({ action: z.literal("open"), category: z.enum(["account", "playback", "billing", "bug", "feedback", "other"]), subject: z.string().trim().min(3).max(140), body: z.string().trim().min(1).max(5000) }),
   z.object({ action: z.literal("reply"), ticketId: z.string().uuid(), body: z.string().trim().min(1).max(5000) }),
 ]);
 
