@@ -3,7 +3,7 @@ import { createLimiter } from "../../src/lib/ratelimit.ts";
 import { candidateUsernames } from "../../src/lib/usernames.ts";
 import { USERNAME_RE, changePasswordSchema, emailSchema, isHttpsUrl, otpSchema, passwordSchema, profileSchema, resetPasswordSchema, safeNext } from "../../src/lib/validation.ts";
 
-const goodProfile = { name: "Aki", age: "20", username: "AnimeFan", password: "longpassword1", confirmPassword: "longpassword1" };
+const goodProfile = { name: "Aki", dobDay: 1, dobMonth: 1, dobYear: new Date().getFullYear() - 20, username: "AnimeFan", password: "longpassword1", confirmPassword: "longpassword1" };
 
 describe("validation", () => {
   it("accepts a valid profile and coerces age", () => {
@@ -12,8 +12,8 @@ describe("validation", () => {
     if (r.success) expect(r.data.age).toBe(20);
   });
   it("rejects under-age, bad username, weak or mismatched passwords", () => {
-    expect(profileSchema.safeParse({ ...goodProfile, age: "12" }).success).toBe(false);
-    expect(profileSchema.safeParse({ ...goodProfile, age: "abc" }).success).toBe(false);
+    expect(profileSchema.safeParse({ ...goodProfile, dobYear: new Date().getFullYear() - 10 }).success).toBe(false);
+    expect(profileSchema.safeParse({ ...goodProfile, dobDay: 32 }).success).toBe(false);
     expect(profileSchema.safeParse({ ...goodProfile, username: "a b" }).success).toBe(false);
     expect(profileSchema.safeParse({ ...goodProfile, username: "ab" }).success).toBe(false);
     expect(profileSchema.safeParse({ ...goodProfile, username: "x".repeat(21) }).success).toBe(false);
