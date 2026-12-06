@@ -1,3 +1,5 @@
+cd ~/Anibrary
+cat > src/components/admin/SettingsSection.tsx << 'EOF'
 import { SettingForm, type SettingField } from "@/components/admin/AdminActions";
 import { FEATURES, HIDEABLE_NAV, SETTING_KEYS, SETTINGS, type SettingKey } from "@/lib/admin/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -10,8 +12,8 @@ const DEFAULTS: Record<SettingKey, Record<string, unknown>> = {
   appearance: { logoUrl: "", footerText: "", hiddenNav: [], cardStyle: "comfortable" },
   features: Object.fromEntries(FEATURES.map((f) => [f, true])),
 };
-const NAV_LABEL: Record<string, string> = { "/schedule": "Schedule", "/community": "Community", "/library": "Library", "/news": "News", "/rooms": "Together" };
-const FEATURE_LABEL: Record<string, string> = { community: "Community (posts, comments)", requests: "Anime requests", rooms: "Watch together", news: "News", guides: "Guides & FAQ", leaderboard: "Leaderboard" };
+const NAV_LABEL: Record<string, string> = { "/schedule": "Schedule", "/community": "Community", "/library": "Library", "/news": "News" };
+const FEATURE_LABEL: Record<string, string> = { community: "Community (posts, comments)", requests: "Anime requests", news: "News", guides: "Guides & FAQ", leaderboard: "Leaderboard" };
 
 const FORMS: { key: SettingKey; title: string; fields: SettingField[] }[] = [
   { key: "branding", title: "Branding", fields: [{ name: "name", label: "Site name", type: "text" }, { name: "tagline", label: "Tagline", type: "text" }, { name: "accent", label: "Accent colour (hex)", type: "color" }] },
@@ -48,3 +50,4 @@ export async function SettingsSection({ keys }: { keys: SettingKey[] }) {
     </>
   );
 }
+EOF
