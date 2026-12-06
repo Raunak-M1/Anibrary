@@ -103,6 +103,7 @@ export function HeaderClient({ brandName, nav, viewer }: Props) {
         return (
           <Link
             href="/login"
+            style={{ color: "#0a0f02" }}
             className="inline-flex min-h-11 items-center justify-center rounded-xl bg-lime-400 px-4 text-sm font-bold text-[#0a0f02] hover:bg-lime-300"
           >
             Login
