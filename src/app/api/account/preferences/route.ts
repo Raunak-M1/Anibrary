@@ -21,9 +21,8 @@ const Body = z.object({
   notifyAnnouncements: z.boolean().optional(),
   emailNotifications: z.boolean().optional(),
   defaultSubtitleLanguageId: z.number().int().positive().nullable().optional(),
-  theme: z.enum(["dark", "light", "system"]).optional(),
-  density: z.enum(["comfortable", "compact"]).optional(),
-});
+theme: z.any().optional(), // ignored: ANIBRARY is dark-only, old clients may still send this
+density: z.enum(["comfortable", "compact"]).optional(),
 
 export async function PATCH(req: Request) {
   return withUser(req, Body, async ({ userId, body, sb }) => {
