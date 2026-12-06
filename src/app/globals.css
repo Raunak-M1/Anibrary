@@ -61,3 +61,8 @@ img, video { max-width: 100%; height: auto; }
 *::-webkit-scrollbar { width: 10px; height: 10px; }
 *::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 999px; }
 *::-webkit-scrollbar-track { background: transparent; }
+
+/* Text on a lime background is always near-black (contrast about 16:1). */
+a.bg-lime-400, button.bg-lime-400, a.bg-lime-400 *, button.bg-lime-400 * {
+  color: #0a0f02;
+}
