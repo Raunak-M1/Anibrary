@@ -9,6 +9,7 @@ const DEFAULTS: Record<SettingKey, Record<string, unknown>> = {
   player: { defaultQuality: null, speeds: [0.5, 0.75, 1, 1.25, 1.5, 2], autoNext: true, showSpeed: true, showQuality: true, showPip: true },
   appearance: { logoUrl: "", footerText: "", hiddenNav: [], cardStyle: "comfortable" },
   features: Object.fromEntries(FEATURES.map((f) => [f, true])),
+  social: { google: false, apple: false },
 };
 const NAV_LABEL: Record<string, string> = { "/schedule": "Schedule", "/community": "Community", "/library": "Library", "/news": "News" };
 const FEATURE_LABEL: Record<string, string> = { community: "Community (posts, comments)", requests: "Anime requests", news: "News", guides: "Guides & FAQ", leaderboard: "Leaderboard" };
@@ -22,6 +23,10 @@ const FORMS: { key: SettingKey; title: string; fields: SettingField[] }[] = [
     { name: "cardStyle", label: "Anime card style", type: "select", options: [{ value: "comfortable", label: "Comfortable (poster + details)" }, { value: "compact", label: "Compact (smaller poster, no details line)" }] },
   ] },
   { key: "features", title: "Features on or off", fields: FEATURES.map((f): SettingField => ({ name: f, label: FEATURE_LABEL[f] ?? f, type: "bool" })) },
+  { key: "social", title: "Social sign-in", fields: [
+    { name: "google", label: "Continue with Google", type: "bool", hint: "Needs a free Google Cloud OAuth client. Paste the client ID and secret in Supabase: Authentication, then Providers, then Google. Callback URL: <your-supabase-url>/auth/v1/callback. This app never stores the keys." },
+    { name: "apple", label: "Continue with Apple", type: "bool", hint: "Needs a paid Apple Developer account, a Services ID and a signing key. Paste them in Supabase: Authentication, then Providers, then Apple. Same callback URL. This app never stores the keys." },
+  ] },
   { key: "announcement", title: "Announcement banner", fields: [{ name: "enabled", label: "Show banner", type: "bool" }, { name: "text", label: "Text", type: "text" }] },
   { key: "maintenance", title: "Maintenance mode (public pages only; admin and login stay available)", fields: [{ name: "enabled", label: "Enable maintenance mode", type: "bool" }, { name: "message", label: "Message", type: "text" }] },
   { key: "incident", title: "Status-page incident", fields: [{ name: "active", label: "Show incident on /status", type: "bool" }, { name: "message", label: "Message", type: "text" }] },
