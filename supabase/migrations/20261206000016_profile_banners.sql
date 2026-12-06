@@ -7,10 +7,23 @@ alter table public.profiles add column if not exists banner_url text
 grant select (banner_url) on public.profiles to anon, authenticated;
 revoke update (banner_url) on public.profiles from authenticated;
 
-create or replace view public.my_profile as
-  select id, username, display_name, age, bio, avatar_url, banner_url, profile_visibility,
-         watchlist_visibility, activity_visibility, status, points, created_at
-  from public.profiles where id = auth.uid();
+-- Keep my_profile exactly as it is and append banner_url at the end,
+-- because Postgres refuses to reorder or rename columns of an existing view.
+do $$
+declare def text;
+begin
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'my_profile' and column_name = 'banner_url'
+  ) then
+    def := pg_get_viewdef('public.my_profile'::regclass, true);
+    def := regexp_replace(def, ';\s*$', '');
+    execute format(
+      'create or replace view public.my_profile as select v.*, (select p.banner_url from public.profiles p where p.id = v.id) as banner_url from (%s) v',
+      def
+    );
+  end if;
+end $$;
 grant select on public.my_profile to authenticated;
 
 create table if not exists public.profile_banner_queue (
@@ -20,6 +33,7 @@ create table if not exists public.profile_banner_queue (
 );
 -- No grants and no policies: only the service role touches the queue.
 alter table public.profile_banner_queue enable row level security;
+revoke all on table public.profile_banner_queue from anon, authenticated;
 
 do $$
 begin
@@ -36,5 +50,6 @@ begin
 end $$;
 -- No storage.objects policy for either bucket: the browser can read public files but never write.
 
--- VERIFY (expect: two rows)
+-- VERIFY (expect: two bucket rows, and banner_url listed in my_profile)
 -- select id, public from storage.buckets where id in ('banners','banners-pending');
+-- select column_name from information_schema.columns where table_schema='public' and table_name='my_profile';
