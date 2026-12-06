@@ -2,7 +2,7 @@ import { json } from "@/lib/http";
 import { isOwnerEmail, suggestAvailable } from "@/lib/auth/session";
 import { withUser } from "@/lib/player/api";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { profileSchema } from "@/lib/validation";
+import { MIN_AGE, ageFromDob, profileSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
 
@@ -13,6 +13,11 @@ export const runtime = "nodejs";
 export async function POST(req: Request) {
   return withUser(req, profileSchema, async ({ userId, email, body }) => {
     if (isOwnerEmail(email)) return json({ error: "forbidden" }, 403);
+    // Age gate on the server. The date of birth itself is never stored, only the age in years.
+    const age = ageFromDob(body.dobYear, body.dobMonth, body.dobDay);
+    if (age === null || age < MIN_AGE) {
+      return json({ error: "age_restricted", message: `You must be at least ${MIN_AGE} to create an account.` }, 403);
+    }
     const admin = createAdminClient();
 
     const { data: existing } = await admin.from("profiles").select("id").eq("id", userId).maybeSingle();
@@ -28,7 +33,7 @@ export async function POST(req: Request) {
     if (pwErr) return json({ error: "password_rejected", message: "That password was rejected. Try a longer or less common one." }, 400);
 
     // The unique index (citext) decides races between the check above and this insert.
-    const { error: insErr } = await admin.from("profiles").insert({ id: userId, username: body.username, display_name: body.name, age: body.age });
+    const { error: insErr } = await admin.from("profiles").insert({ id: userId, username: body.username, display_name: body.name, age });
     if (insErr) {
       if (insErr.code === "23505") return taken();
       return json({ error: "server_error", message: "Couldn’t create your profile. Please try again." }, 500);
