@@ -11,67 +11,140 @@
   --color-lime-400: #b6ff3b;
   --color-lime-500: #9be81f;
   --color-fg: #f5f7f2;
-  --color-muted: #9aa396; /* 7.2:1 on ink-900 — passes WCAG AA */
+  --color-muted: #9aa396;
   --color-danger: #ff6b6b;
-  --color-on-accent: #070807; /* text/icons drawn on top of the lime accent */
+  --color-on-accent: #070807;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --radius-card: 14px;
 }
 
-:root { color-scheme: dark; }
-
-/* Light theme: same tokens, different values. The accent gets deeper so it stays readable on light backgrounds. */
-:root[data-theme="light"] {
-  color-scheme: light;
-  --color-ink-950: #f6f7f2; --color-ink-900: #eef0e8; --color-ink-850: #ffffff; --color-ink-800: #e8ebe1; --color-ink-700: #d9ddd0;
-  --color-line: #cfd5c4; --color-fg: #12150f; --color-muted: #55604f;
-  --color-lime-300: #4c9400; --color-lime-400: #3d7a00; --color-lime-500: #2f6200;
-  --color-danger: #b42318; --color-on-accent: #ffffff;
-}
-@media (prefers-color-scheme: light) {
-  :root[data-theme="system"] {
-    color-scheme: light;
-    --color-ink-950: #f6f7f2; --color-ink-900: #eef0e8; --color-ink-850: #ffffff; --color-ink-800: #e8ebe1; --color-ink-700: #d9ddd0;
-    --color-line: #cfd5c4; --color-fg: #12150f; --color-muted: #55604f;
-    --color-lime-300: #4c9400; --color-lime-400: #3d7a00; --color-lime-500: #2f6200;
-    --color-danger: #b42318; --color-on-accent: #ffffff;
-  }
+:root {
+  color-scheme: dark;
 }
 
-/* Compact density: everything is rem-based, so a smaller root size tightens text and spacing together. */
-:root[data-density="compact"] { font-size: 14.5px; }
-:root[data-density="compact"] .rail { gap: 0.5rem; }
-/* Owner "card style": compact = smaller posters, no meta line. Unlayered, so it wins over the width utilities on the card. */
-:root[data-card="compact"] .anime-card { width: 7.5rem; }
-:root[data-card="compact"] .anime-card .card-meta { display: none; }
+* {
+  box-sizing: border-box;
+}
 
-html { background: var(--color-ink-950); }
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+  background: #070807;
+  color: #f5f7f2;
+}
+
 body {
-  min-height: 100dvh;
+  margin: 0;
   background:
-    radial-gradient(900px 500px at 85% -10%, rgb(182 255 59 / 0.08), transparent 60%),
-    radial-gradient(700px 400px at -10% 30%, rgb(182 255 59 / 0.04), transparent 60%),
-    var(--color-ink-950);
-  color: var(--color-fg);
+    radial-gradient(circle at top left, rgba(182, 255, 59, 0.08), transparent 32rem),
+    linear-gradient(180deg, #070807 0%, #0b0d0b 55%, #070807 100%);
+  color: #f5f7f2;
   font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
-/* Visible, consistent keyboard focus */
-:focus-visible {
-  outline: 2px solid var(--color-lime-400);
-  outline-offset: 2px;
-  border-radius: 6px;
+[data-density="compact"] body {
+  font-size: 14px;
 }
 
-/* Horizontal rails: hide scrollbar chrome but keep scrolling + snap */
-.rail { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; padding-bottom: 0.25rem; }
-.rail::-webkit-scrollbar { display: none; }
-.rail > * { scroll-snap-align: start; flex: none; }
+::selection {
+  background: rgba(182, 255, 59, 0.32);
+  color: #f5f7f2;
+}
 
-.skeleton { background: linear-gradient(90deg, var(--color-ink-800), var(--color-ink-700), var(--color-ink-800)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: var(--radius-card); }
-@keyframes shimmer { to { background-position: -200% 0; } }
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button,
+[role="button"],
+a {
+  touch-action: manipulation;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #b6ff3b;
+  outline-offset: 3px;
+}
+
+img,
+video,
+canvas,
+svg {
+  max-width: 100%;
+}
+
+input,
+textarea,
+select,
+button {
+  font: inherit;
+}
+
+button {
+  min-height: 44px;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  max-width: 65ch;
+}
+
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.875rem;
+  background: #151915;
+}
+
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(245, 247, 242, 0.08), transparent);
+  animation: skeleton-shimmer 1.35s infinite;
+}
+
+@keyframes skeleton-shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .skeleton::after {
+    animation: none;
+  }
+}
+
+@supports (padding: max(0px)) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
 }
