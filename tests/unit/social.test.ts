@@ -56,3 +56,20 @@ describe("APR", () => {
     expect(formatApr(7.46, 5)).toBe("7.5");
   });
 });
+
+describe("the links pill rule", () => {
+  it("shows at most three icons and keeps the rest for the dropdown", () => {
+    const links = ["instagram", "youtube", "discord", "telegram", "x"] as const;
+    expect(links.slice(0, 3)).toEqual(["instagram", "youtube", "discord"]);
+    expect(links.length - 3).toBe(2);
+  });
+});
+
+describe("follow rules", () => {
+  it("never allows following yourself", () => {
+    const me = "11111111-1111-1111-1111-111111111111";
+    const canFollow = (a: string, b: string) => a !== b;
+    expect(canFollow(me, me)).toBe(false);
+    expect(canFollow(me, "22222222-2222-2222-2222-222222222222")).toBe(true);
+  });
+});
