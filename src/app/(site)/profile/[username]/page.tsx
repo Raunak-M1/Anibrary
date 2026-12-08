@@ -48,7 +48,8 @@ export default async function ProfilePage({ params, searchParams }: Props) {
   const followers = Number(counts?.followers ?? 0);
   const following = Number(counts?.following ?? 0);
   const aprValue = formatApr(apr?.apr == null ? null : Number(apr.apr), Number(apr?.rating_count ?? 0));
-  const myLinks = ((links ?? []) as { platform: string; url: string }[]).map((l) => ({ platform: l.platform as Platform, url: l.url }));
+  const myLinks = ((links ?? []) as { platform: string; url: string; hidden: boolean }[])
+    .map((l) => ({ platform: l.platform as Platform, url: l.url, hidden: l.hidden }));
   const postList = (posts ?? []) as { id: string; title: string; created_at: string }[];
   const playlistList = (playlists ?? []) as unknown as { id: string; name: string; playlist_items: { count: number }[] }[];
   const banner = p.banner_url as string | null;
