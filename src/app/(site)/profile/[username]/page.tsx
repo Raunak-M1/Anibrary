@@ -39,7 +39,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
   const [{ data: counts }, { data: apr }, { data: links }, { data: posts }, { data: playlists }, { data: mine }] = await Promise.all([
     sb.from("profile_follow_counts").select("followers,following").eq("user_id", p.id).maybeSingle(),
     sb.from("profile_apr").select("apr,rating_count").eq("user_id", p.id).maybeSingle(),
-    sb.from("profile_links").select("platform,url").eq("user_id", p.id).order("position").limit(10),
+    sb.from("profile_links").select("platform,url,hidden").eq("user_id", p.id).order("position").limit(10),
     sb.from("community_posts").select("id,title,created_at").eq("author_id", p.id).order("created_at", { ascending: false }).limit(20),
     sb.from("playlists").select("id,name,playlist_items(count)").eq("user_id", p.id).eq("is_public", true).order("created_at", { ascending: false }).limit(30),
     me ? sb.from("follows").select("follower_id").eq("follower_id", me.user.id).eq("following_id", p.id).maybeSingle() : Promise.resolve({ data: null }),
