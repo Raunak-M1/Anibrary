@@ -218,7 +218,7 @@ function demoSearch(q: Query, page: number, pageSize: number): Result<{ items: A
 
 export interface AnimeDetail extends AnimeCardData {
   description: string | null; backdropUrl: string | null; studio: string | null; ratingCount: number; altTitles: string[];
-  genres: string[]; season: string | null;
+  genres: string[]; tags: string[]; season: string | null;
   related: { relation: string; anime: AnimeCardData }[];
   recommended: AnimeCardData[];
   languages: { audio: { label: string; kind: string }[]; subtitles: string[] };
@@ -229,27 +229,29 @@ export async function getAnimeBySlug(slug: string): Promise<Result<AnimeDetail |
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) return { ok: true, source: "database", data: null };
   if (!supabaseConfigured()) {
     const d = demoMode() ? DEMO.find((x) => x.slug === slug) : undefined;
-    return { ok: true, source: "demo", data: d ? { ...d, description: "Demo placeholder entry. Configure Supabase to see real catalogue data.", backdropUrl: null, studio: null, ratingCount: 0, altTitles: [], genres: [], season: null, related: [], recommended: [], languages: { audio: [], subtitles: [] }, seasons: [] } : null };
+    return { ok: true, source: "demo", data: d ? { ...d, description: "Demo placeholder entry. Configure Supabase to see real catalogue data.", backdropUrl: null, studio: null, ratingCount: 0, altTitles: [], genres: [], tags: [], season: null, related: [], recommended: [], languages: { audio: [], subtitles: [] }, seasons: [] } : null };
   }
   try {
     const sb = await createUserClient();
     const { data, error } = await sb.from("anime")
-      .select(`${CARD_COLS},description,backdrop_url,studio,rating_count,alt_titles,season,anime_genres(genres(name)),seasons(id,number,title,episodes(id,number,title,duration_seconds,released_at,thumbnail_url))`)
+      .select(`${CARD_COLS},description,backdrop_url,studio,rating_count,alt_titles,season,anime_genres(genres(name)),anime_tags(tags(name)),seasons(id,number,title,episodes(id,number,title,duration_seconds,released_at,thumbnail_url))`)
       .eq("slug", slug).maybeSingle();
     if (error) return { ok: false, error: "Could not load this anime." };
     if (!data) return { ok: true, source: "database", data: null };
     const r = data as unknown as Row & {
       description: string | null; backdrop_url: string | null; studio: string | null; rating_count: number; alt_titles: string[]; season: string | null;
       anime_genres: { genres: { name: string } | null }[];
+      anime_tags: { tags: { name: string } | null }[] | null;
       seasons: { id: string; number: number; title: string | null; episodes: { id: string; number: number | string; title: string | null; duration_seconds: number | null; released_at: string | null; thumbnail_url: string | null }[] }[];
     };
     const genres = (r.anime_genres ?? []).map((g) => g.genres?.name).filter((n): n is string => !!n);
+    const tags = (r.anime_tags ?? []).map((t) => t.tags?.name).filter((n): n is string => !!n);
     const extras = await loadExtras(sb, r.id, genres);
     return {
       ok: true, source: "database",
       data: {
         ...toCard(r), description: r.description, backdropUrl: r.backdrop_url, studio: r.studio, ratingCount: r.rating_count,
-        altTitles: r.alt_titles ?? [], season: r.season, genres, ...extras,
+        altTitles: r.alt_titles ?? [], season: r.season, genres, tags, ...extras,
         seasons: (r.seasons ?? []).sort((a, b) => a.number - b.number).map((s) => ({
           id: s.id, number: s.number, title: s.title,
           episodes: (s.episodes ?? []).map((e) => ({ id: e.id, number: Number(e.number), title: e.title, durationSeconds: e.duration_seconds, releasedAt: e.released_at, thumbnailUrl: e.thumbnail_url })).sort((a, b) => a.number - b.number),

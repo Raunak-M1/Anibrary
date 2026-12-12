@@ -2,6 +2,7 @@ import Link from "next/link";
 import { LogIn, Sparkles } from "lucide-react";
 import { AnimeCard } from "@/components/anime/AnimeCard";
 import { Hero } from "@/components/anime/Hero";
+import { SectionHeader } from "@/components/home/SectionHeader";
 import { getMe } from "@/lib/auth/session";
 import { getFeatured, getHomeSections } from "@/lib/catalog";
 import { createUserClient } from "@/lib/supabase/server";
@@ -18,6 +19,13 @@ async function continueWatching(): Promise<CwRow[] | null> {
     return ((data ?? []) as unknown as CwRow[]).filter((r) => r.episodes?.seasons?.anime);
   } catch { return null; }
 }
+
+/** "View all" target for a section: the search page with the same filters the section uses. */
+const VIEW_ALL: Record<string, string> = {
+  trending: "/search", popular: "/search?sort=rating", new_on_site: "/search?sort=newest", recently_added: "/search?sort=newest",
+  latest_episodes: "/search?sort=newest", upcoming: "/search?status=NOT_YET_RELEASED", popular_movies: "/search?format=MOVIE",
+  seasonal: "/search?status=RELEASING", recommended: "/search?sort=rating",
+};
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
@@ -41,32 +49,34 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
       <Hero slides={featured} />
 
-      <div className="mx-auto max-w-[1500px] space-y-10 px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-[1500px] space-y-14 px-4 py-12 sm:px-6">
         {/* Continue Watching: guests get a useful replacement, never an empty area. */}
-        <section aria-labelledby="cw">
-          <h2 id="cw" className="mb-3 text-xl font-bold">Continue Watching</h2>
+        <section aria-labelledby="cw" className="rise">
+          <SectionHeader id="cw" sectionKey="continue_watching" title="Continue Watching" />
           {cw === null ? (
-          <div className="flex flex-col items-start gap-3 rounded-2xl border border-line bg-gradient-to-br from-ink-850 to-ink-900 p-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <Sparkles className="mt-0.5 text-lime-400" size={20} aria-hidden />
-                <p className="max-w-xl text-sm text-muted">Pick up where you left off on any device. Browse freely as a guest; sign in only if you want your progress and library saved.</p>
+            <div className="panel relative flex flex-col items-start gap-4 overflow-hidden p-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-lime-400/10 blur-3xl" aria-hidden />
+              <div className="relative flex items-start gap-3">
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-lime-400/10 text-lime-400"><Sparkles size={20} aria-hidden /></span>
+                <p className="max-w-xl text-sm leading-relaxed text-muted">Pick up where you left off on any device. Browse freely as a guest; sign in only if you want your progress and library saved.</p>
               </div>
-              <Link href="/login" className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-line px-4 py-2 text-sm font-medium hover:border-lime-400/60">
+              <Link href="/login" className="relative inline-flex shrink-0 items-center gap-2 rounded-xl bg-lime-400 px-4 py-2.5 text-sm font-bold text-on-accent transition hover:bg-lime-300">
                 <LogIn size={16} aria-hidden /> Sign in
               </Link>
             </div>
           ) : cw.length === 0 ? (
-            <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">Nothing in progress. Start an episode and it will appear here.</p>
+            <p className="rounded-2xl border border-dashed border-line p-5 text-sm text-muted">Nothing in progress. Start an episode and it will appear here.</p>
           ) : (
             <ul className="rail">
               {cw.map((r) => {
                 const pct = r.duration_seconds ? Math.min(100, Math.round((r.position_seconds / r.duration_seconds) * 100)) : 0;
                 return (
-                  <li key={r.episode_id} className="w-64 shrink-0">
-                    <Link href={`/watch/${r.episode_id}`} className="block rounded-xl border border-line bg-ink-850 p-4 hover:border-lime-400/60">
-                      <p className="line-clamp-1 font-medium">{r.episodes!.seasons!.anime!.title}</p>
-                      <p className="line-clamp-1 text-xs text-muted">Episode {r.episodes!.number}{r.episodes!.title ? ` · ${r.episodes!.title}` : ""}</p>
-                      <div className="mt-3 h-1 overflow-hidden rounded bg-ink-700" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% watched`}><div className="h-full bg-lime-400" style={{ width: `${pct}%` }} /></div>
+                  <li key={r.episode_id} className="w-72">
+                    <Link href={`/watch/${r.episode_id}`} className="panel group block p-4 transition hover:border-lime-400/60">
+                      <p className="eyebrow !text-[10px]">Episode {r.episodes!.number}</p>
+                      <p className="mt-1 line-clamp-1 font-bold group-hover:text-lime-300">{r.episodes!.seasons!.anime!.title}</p>
+                      <p className="line-clamp-1 text-xs text-muted">{r.episodes!.title ?? "Continue watching"}</p>
+                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-ink-700" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={`${pct}% watched`}><div className="h-full rounded-full bg-gradient-to-r from-lime-500 to-lime-300" style={{ width: `${pct}%` }} /></div>
                     </Link>
                   </li>
                 );
@@ -77,17 +87,17 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         {sections.map((s) => (
           <section key={s.key} aria-labelledby={`sec-${s.key}`}>
-            <h2 id={`sec-${s.key}`} className="mb-3 text-xl font-bold">{s.title}</h2>
+            <SectionHeader id={`sec-${s.key}`} sectionKey={s.key} title={s.title} viewAll={s.key !== "genres" && s.items.length > 0 ? VIEW_ALL[s.key] : undefined} />
             {s.key === "genres" ? (
               s.genres && s.genres.length > 0
-                ? <ul className="flex flex-wrap gap-2">{s.genres.map((g) => <li key={g}><Link href={`/search?genre=${encodeURIComponent(g)}`} className="inline-block rounded-full border border-line bg-ink-850 px-4 py-2 text-sm hover:border-lime-400/60 hover:text-lime-400">{g}</Link></li>)}</ul>
-                : <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">No genres yet.</p>
+                ? <ul className="flex flex-wrap gap-2.5">{s.genres.map((g) => <li key={g}><Link href={`/search?genre=${encodeURIComponent(g)}`} className="inline-block rounded-full border border-line bg-ink-850/80 px-4 py-2 text-sm font-semibold transition hover:border-lime-400/60 hover:bg-lime-400/10 hover:text-lime-300">{g}</Link></li>)}</ul>
+                : <p className="rounded-2xl border border-dashed border-line p-5 text-sm text-muted">No genres yet.</p>
             ) : s.error ? (
-              <p role="alert" className="rounded-xl border border-line bg-ink-850 p-4 text-sm text-muted">{s.error}</p>
+              <p role="alert" className="panel p-5 text-sm text-muted">{s.error}</p>
             ) : s.items.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line p-4 text-sm text-muted">Nothing here yet.</p>
+              <p className="rounded-2xl border border-dashed border-line p-5 text-sm text-muted">Nothing here yet.</p>
             ) : (
-              <div className="rail">{s.items.map((a, idx) => <AnimeCard key={a.id} anime={a} priority={idx < 4 && s.key === sections[0]?.key} />)}</div>
+              <div className="rail">{s.items.map((a, idx) => <AnimeCard key={a.id} anime={a} rank={s.key === "trending" ? idx + 1 : undefined} priority={idx < 4 && s.key === sections[0]?.key} />)}</div>
             )}
           </section>
         ))}

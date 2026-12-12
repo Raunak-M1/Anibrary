@@ -1,19 +1,33 @@
 @import "tailwindcss";
 
+/*
+ * ANIBRARY theme v0.3 — "Midnight Calm".
+ * A deep, slightly blue-tinted night palette (easier on the eyes than pure black) with the
+ * brand lime as a soft, glowing accent. Every existing token name is kept, so all pages pick it up.
+ */
 @theme {
-  --color-ink-950: #070807;
-  --color-ink-900: #0d0f0d;
-  --color-ink-850: #141714;
-  --color-ink-800: #1b1f1b;
-  --color-line: #262b26;
-  --color-fg: #f4f6f3;
-  --color-muted: #9aa39a;
+  --color-ink-950: #06080b;
+  --color-ink-900: #0a0d12;
+  --color-ink-850: #10141b;
+  --color-ink-800: #161b24;
+  --color-ink-700: #1f2632;
+  --color-ink-600: #2a3240;
+  --color-line: #1f2631;
+  --color-line-strong: #2c3544;
+  --color-fg: #eef2f6;
+  --color-muted: #8d98a8;
   --color-lime-400: #b6ff3b;
   --color-lime-300: #c9ff6e;
+  --color-lime-500: #94d826;
   --color-on-accent: #0a0f02;
+  --color-teal-glow: #2dd4bf;
+  --color-violet-glow: #8b7cf6;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: var(--font-display-face, "Barlow Condensed"), "Arial Narrow", ui-sans-serif, system-ui, sans-serif;
   --radius-xl: 0.9rem;
   --radius-2xl: 1.1rem;
+  --radius-card: 0.95rem;
+  --color-danger: #ff6b6b;
 }
 
 :root { color-scheme: dark; }
@@ -22,6 +36,12 @@ html { background-color: var(--color-ink-950); color: var(--color-fg); -webkit-t
 
 body {
   background-color: var(--color-ink-950);
+  /* Calm ambient glow: two very soft colour pools fixed behind everything. */
+  background-image:
+    radial-gradient(1100px 600px at 100% -10%, rgb(182 255 59 / 0.045), transparent 60%),
+    radial-gradient(900px 700px at -10% 30%, rgb(45 212 191 / 0.035), transparent 60%),
+    radial-gradient(900px 700px at 50% 120%, rgb(139 124 246 / 0.04), transparent 60%);
+  background-attachment: fixed;
   color: var(--color-fg);
   font-family: var(--font-sans);
   min-height: 100dvh;
@@ -32,6 +52,8 @@ body {
 :root[data-density="compact"] body { font-size: 0.9375rem; line-height: 1.45; }
 :root[data-density="comfortable"] body { font-size: 1rem; line-height: 1.6; }
 
+/* Element defaults live in the base layer so Tailwind utility classes (text-lime-400 on a link/button, etc.) win over them. */
+@layer base {
 h1, h2, h3, h4 { text-wrap: balance; font-weight: 800; letter-spacing: -0.01em; }
 p { text-wrap: pretty; }
 a { color: inherit; text-decoration: none; }
@@ -41,7 +63,9 @@ a { color: inherit; text-decoration: none; }
 ::placeholder { color: var(--color-muted); }
 
 input, textarea, select, button { font: inherit; color: inherit; }
+input:focus, textarea:focus, select:focus { outline: none; box-shadow: 0 0 0 3px rgb(182 255 59 / 0.12); }
 img, video { max-width: 100%; height: auto; }
+}
 
 :root[data-card="compact"] [data-card-details] { display: none; }
 
@@ -55,11 +79,13 @@ img, video { max-width: 100%; height: auto; }
 }
 
 @keyframes anibrary-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+@keyframes anibrary-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .skeleton { background-color: var(--color-ink-850); border-radius: var(--radius-xl); animation: anibrary-pulse 1.6s ease-in-out infinite; }
+.rise { animation: anibrary-rise 0.5s ease-out both; }
 
-* { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+* { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
 *::-webkit-scrollbar { width: 10px; height: 10px; }
-*::-webkit-scrollbar-thumb { background: var(--color-line); border-radius: 999px; }
+*::-webkit-scrollbar-thumb { background: var(--color-line-strong); border-radius: 999px; }
 *::-webkit-scrollbar-track { background: transparent; }
 
 /* Text on a lime background is always near-black (contrast about 16:1). */
@@ -67,6 +93,70 @@ a.bg-lime-400, button.bg-lime-400, a.bg-lime-400 *, button.bg-lime-400 * {
   color: #0a0f02;
 }
 
-@theme {
-  --color-danger: #ff6b6b;
+/* ── Shared building blocks ─────────────────────────────────────────────── */
+
+/* Horizontal card rail: swipe on mobile, snap to cards, soft fade at the right edge. */
+.rail {
+  display: flex;
+  gap: 0.875rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding-bottom: 0.5rem;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+          mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
 }
+.rail::-webkit-scrollbar { display: none; }
+.rail > * { scroll-snap-align: start; flex-shrink: 0; }
+
+/* Condensed, heavy, italic display headings (section titles, hero-like labels). */
+.display {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  line-height: 0.95;
+}
+.eyebrow {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+  color: var(--color-lime-400);
+}
+
+/* Frosted panel used for content blocks. */
+.panel {
+  border: 1px solid var(--color-line);
+  background: linear-gradient(180deg, rgb(22 27 36 / 0.72), rgb(16 20 27 / 0.72));
+  -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
+  border-radius: var(--radius-2xl);
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.6rem;
+  background: var(--color-ink-800);
+  border: 1px solid transparent;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.875rem;
+  color: var(--color-fg);
+  transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+}
+a.chip:hover { border-color: rgb(182 255 59 / 0.45); color: var(--color-lime-300); }
+
+/* Dot-matrix overlay used on the artwork cards (related seasons, etc.). */
+.dots::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(rgb(0 0 0 / 0.55) 1px, transparent 1.4px);
+  background-size: 7px 7px;
+}
+
+.glow-lime { box-shadow: 0 0 0 1px rgb(182 255 59 / 0.55), 0 0 24px -4px rgb(182 255 59 / 0.35); }

@@ -1,4 +1,6 @@
+import { Heart } from "lucide-react";
 import { AnimeCard } from "@/components/anime/AnimeCard";
+import { RelatedGrid } from "@/components/detail/RelatedGrid";
 import { EpisodeComments, type CommentView } from "./EpisodeComments";
 import { getMe } from "@/lib/auth/session";
 import { getRelatedForAnime } from "@/lib/catalog";
@@ -19,15 +21,19 @@ export async function PlayerExtras({ episodeId, animeId, path }: { episodeId: st
       } catch { return [] as CommentView[]; }
     })(),
   ]);
-  const cards = [...related.related.map((r) => r.anime), ...related.recommended].slice(0, 12);
+  const cards = related.recommended.slice(0, 12);
   return (
-    <div className="mx-auto max-w-[1500px] px-4 pb-10 sm:px-6">
+    <div className="mx-auto grid max-w-[1500px] gap-10 px-4 pb-14 pt-2 sm:px-6">
       <div className="lg:max-w-[calc(100%-23rem)]">
         <EpisodeComments episodeId={episodeId} comments={comments} viewerId={me?.profile ? me.user.id : null} signedIn={!!me?.profile} next={path} />
       </div>
+      {related.related.length > 0 && (
+        <div className="panel p-5 sm:p-7 lg:max-w-[calc(100%-23rem)]"><RelatedGrid items={related.related} /></div>
+      )}
       {cards.length > 0 && (
-        <section className="mt-10" aria-labelledby="more">
-          <h2 id="more" className="mb-3 text-lg font-bold">More like this</h2>
+        <section aria-labelledby="more">
+          <p className="eyebrow flex items-center gap-2"><Heart size={16} aria-hidden /> Picked for you</p>
+          <h2 id="more" className="display mt-2 mb-5 text-4xl sm:text-5xl">More like this</h2>
           <div className="rail">{cards.map((a) => <AnimeCard key={a.id} anime={a} />)}</div>
         </section>
       )}

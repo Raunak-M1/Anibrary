@@ -50,7 +50,7 @@ export function ResourceForm({ resource, fields, initial, id, canDelete, backHre
   }
 
   return (
-    <form onSubmit={submit} className="grid max-w-2xl gap-4" noValidate>
+    <form onSubmit={submit} className="panel grid max-w-3xl gap-5 p-5 sm:p-6" noValidate>
       {fields.filter((f) => !(mode === "update" && f.immutable)).map((f) => {
         const idf = `f-${f.name}`;
         const label = <span className="text-sm font-medium">{f.label}{f.type === "datetime" && " (UTC)"}{f.required && <span className="text-danger"> *</span>}</span>;
@@ -73,7 +73,7 @@ export function ResourceForm({ resource, fields, initial, id, canDelete, backHre
         );
       })}
       {st && (st.ok ? <OkBox>{st.text}</OkBox> : <ErrorBox>{st.text}</ErrorBox>)}
-      <div className="flex flex-wrap gap-2">
+      <div className="sticky bottom-3 z-10 -mx-2 flex flex-wrap gap-2 rounded-xl border border-line bg-ink-900/90 p-2 backdrop-blur sm:bottom-4">
         <button disabled={busy} className={primaryBtn}>{busy && <Spinner />} {mode === "create" ? "Create" : "Save changes"}</button>
         {mode === "update" && canDelete && <button type="button" disabled={busy} onClick={remove} className={`${ghostBtn} border-danger/50 text-danger`}>Delete</button>}
       </div>
